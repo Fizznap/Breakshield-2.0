@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BreakShield — Home</title>
+<link rel="manifest" href="../manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+<style>
+:root {
+  --bg:#07090e; --surface:#0e1118; --card:#131720; --card2:#171c27;
+  --border:#1e2535; --border2:#252d40; --accent:#f59e0b;
+  --blue:#3b82f6; --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --text:#dde3f0; --muted:#5a6480; --subtle:#8e9ab8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Outfit',sans-serif; min-height:100vh; padding-bottom:80px;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.02) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.02) 1px,transparent 1px);
+  background-size:48px 48px; pointer-events:none;
+}
+.glow-top {
+  position:fixed; top:-200px; right:-100px;
+  width:500px; height:500px; border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,.06) 0%,transparent 65%);
+  pointer-events:none; z-index:0;
+  animation:breathe 7s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+
+
+
+/* Main content */
+.wrap {
+  position:relative; z-index:1; max-width:480px; margin:0 auto;
+  padding:28px 20px 24px;
+}
+
+/* Greeting */
+.greeting-row {
+  display:flex; justify-content:space-between; align-items:flex-start;
+  margin-bottom:28px;
+}
+.greeting-name {
+  font-family:'Syne',sans-serif; font-size:26px; font-weight:900;
+  margin-bottom:4px; line-height:1.1;
+}
+.greeting-sub { font-size:13px; color:var(--muted); line-height:1.6; }
+.greeting-avatar {
+  width:46px; height:46px; border-radius:14px;
+  background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.25);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Syne',sans-serif; font-size:20px; font-weight:900;
+  color:var(--accent); flex-shrink:0;
+}
+
+/* SOS BUTTON */
+.sos-wrap {
+  display:flex; flex-direction:column; align-items:center; margin-bottom:32px;
+}
+.sos-ring-outer {
+  position:relative; width:180px; height:180px;
+  display:flex; align-items:center; justify-content:center;
+}
+.sos-ring {
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid rgba(239,68,68,.4);
+  animation:sosRing 1.8s ease-in-out infinite;
+}
+.sos-ring2 {
+  position:absolute; inset:-16px; border-radius:50%;
+  border:1px solid rgba(239,68,68,.2);
+  animation:sosRing 1.8s ease-in-out .4s infinite;
+}
+.sos-ring3 {
+  position:absolute; inset:-32px; border-radius:50%;
+  border:1px solid rgba(239,68,68,.1);
+  animation:sosRing 1.8s ease-in-out .8s infinite;
+}
+@keyframes sosRing{0%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
+.sos-btn {
+  width:150px; height:150px; border-radius:50%;
+  background:linear-gradient(135deg,#dc2626,#ef4444);
+  border:3px solid rgba(255,255,255,.15); cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  box-shadow:0 8px 40px rgba(239,68,68,.5), 0 0 80px rgba(239,68,68,.2);
+  transition:all .2s; user-select:none; z-index:1;
+  position:relative;
+}
+.sos-btn:hover { transform:scale(1.04); box-shadow:0 12px 50px rgba(239,68,68,.6); }
+.sos-btn:active { transform:scale(0.98); }
+.sos-btn-text {
+  font-family:'Syne',sans-serif; font-size:32px; font-weight:900;
+  color:#fff; letter-spacing:.1em;
+}
+.sos-btn-sub { font-size:11px; color:rgba(255,255,255,.7); font-weight:600; margin-top:2px; }
+.sos-label {
+  margin-top:14px; font-size:12px; color:var(--muted);
+  font-weight:600; letter-spacing:.05em;
+}
+
+/* Quick actions */
+.section-title {
+  font-size:11px; font-weight:700; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:12px;
+}
+.quick-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:28px;
+}
+.quick-card {
+  padding:18px 16px; border-radius:14px;
+  border:1px solid var(--border); background:var(--card);
+  cursor:pointer; transition:all .2s; text-decoration:none; color:inherit;
+  display:flex; flex-direction:column; gap:10px;
+  animation:fadeUp .4s ease both;
+}
+.quick-card:nth-child(1){animation-delay:.05s}
+.quick-card:nth-child(2){animation-delay:.1s}
+.quick-card:nth-child(3){animation-delay:.15s}
+.quick-card:nth-child(4){animation-delay:.2s}
+.quick-card:hover { border-color:rgba(245,158,11,.35); background:rgba(245,158,11,.04); transform:translateY(-1px); }
+.quick-card:active { transform:translateY(0); }
+.qc-icon {
+  width:38px; height:38px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.qc-icon.amber{background:rgba(245,158,11,.12);}
+.qc-icon.blue{background:rgba(59,130,246,.12);}
+.qc-icon.green{background:rgba(16,185,129,.12);}
+.qc-icon.purple{background:rgba(167,139,250,.12);}
+.qc-name { font-size:13px; font-weight:700; }
+.qc-desc { font-size:11px; color:var(--muted); }
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Stats strip */
+.stats-strip {
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:28px;
+}
+.stat-card {
+  padding:14px; border-radius:12px;
+  background:var(--card); border:1px solid var(--border); text-align:center;
+}
+.stat-val {
+  font-family:'Syne',sans-serif; font-size:20px; font-weight:900;
+  color:var(--accent);
+}
+.stat-key { font-size:10px; color:var(--muted); margin-top:3px;
+  text-transform:uppercase; letter-spacing:.06em; }
+
+/* ── SOS MODAL ── */
+.modal-overlay {
+  position:fixed; inset:0; z-index:500;
+  background:rgba(0,0,0,.85); backdrop-filter:blur(8px);
+  display:none; align-items:flex-end; justify-content:center;
+}
+.modal-overlay.open { display:flex; animation:fadeIn .3s ease; }
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-sheet {
+  width:100%; max-width:480px; max-height:88vh;
+  background:var(--card); border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border2); padding:0 0 40px;
+  overflow-y:auto; animation:slideUp .35s cubic-bezier(.32,.72,0,1);
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle {
+  width:36px; height:4px; border-radius:2px; background:var(--border2);
+  margin:12px auto 0;
+}
+.modal-header {
+  padding:16px 20px 16px;
+  border-bottom:1px solid var(--border); display:flex; align-items:center;
+  justify-content:space-between;
+}
+.modal-title {
+  font-family:'Syne',sans-serif; font-size:18px; font-weight:900;
+  display:flex; align-items:center; gap:8px;
+}
+.modal-close {
+  width:32px; height:32px; border-radius:50%;
+  background:var(--surface); border:1px solid var(--border);
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:var(--muted); transition:all .2s;
+}
+.modal-close:hover { color:var(--text); border-color:var(--border2); }
+.modal-body { padding:16px 20px; }
+.modal-sub {
+  font-size:12px; color:var(--muted); margin-bottom:16px;
+  line-height:1.6; background:rgba(245,158,11,.06);
+  border:1px solid rgba(245,158,11,.15); border-radius:8px; padding:10px;
+}
+.sos-service-card {
+  display:flex; align-items:center; gap:14px; padding:14px 16px;
+  border-radius:12px; background:var(--surface); border:1px solid var(--border);
+  margin-bottom:10px; transition:border-color .2s;
+}
+.sos-service-card:hover { border-color:var(--border2); }
+.sos-svc-icon {
+  width:42px; height:42px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+}
+.sos-svc-name { font-size:13px; font-weight:700; margin-bottom:2px; }
+.sos-svc-meta { font-size:11px; color:var(--muted); }
+.sos-svc-dist { font-size:13px; font-weight:700; color:var(--accent); flex-shrink:0; }
+.sos-call-btn {
+  margin-left:auto;
+  display:flex; align-items:center; gap:6px; padding:8px 14px;
+  border-radius:8px; background:rgba(16,185,129,.1);
+  border:1px solid rgba(16,185,129,.25); color:var(--green);
+  font-size:12px; font-weight:700; cursor:pointer; text-decoration:none;
+  transition:all .2s; white-space:nowrap; flex-shrink:0;
+}
+.sos-call-btn:hover { background:rgba(16,185,129,.2); }
+.modal-map-btn {
+  width:100%; padding:14px; border-radius:12px; border:none; cursor:pointer;
+  background:var(--accent); color:#07090e;
+  font-family:'Outfit',sans-serif; font-size:14px; font-weight:700;
+  margin-top:12px; transition:all .2s;
+}
+.modal-map-btn:hover { background:#fbbf24; }
+
+
+</style>
+</head>
+<body>
+<div class="glow-top"></div>
+
+
+
+<div class="wrap">
+  <!-- GREETING -->
+  <div class="greeting-row">
+    <div>
+      <div class="greeting-name" id="greetName">Hey there 👋</div>
+      <div class="greeting-sub" id="greetSub">Loading your profile…</div>
+    </div>
+    <div class="greeting-avatar" id="greetAvatar">?</div>
+  </div>
+
+  <!-- SOS -->
+  <div class="sos-wrap">
+    <div class="sos-ring-outer">
+      <div class="sos-ring"></div>
+      <div class="sos-ring2"></div>
+      <div class="sos-ring3"></div>
+      <button class="sos-btn" onclick="openSOS()" id="sosBtn">
+        <div class="sos-btn-text">SOS</div>
+        <div class="sos-btn-sub">Emergency Help</div>
+      </button>
+    </div>
+    <div class="sos-label">Tap for instant help · GPS + nearest services</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="stat-val" id="numMechanics">0</div>
+      <div class="stat-key">Mechanics</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="numDiag">0</div>
+      <div class="stat-key">Diagnoses</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="offlineStatus">✓</div>
+      <div class="stat-key">Offline OK</div>
+    </div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="section-title">Quick Actions</div>
+  <div class="quick-grid">
+    <a href="diagnosis.html" class="quick-card">
+      <div class="qc-icon amber">🔧</div>
+      <div>
+        <div class="qc-name">Diagnose Vehicle</div>
+        <div class="qc-desc">AI symptom checker</div>
+      </div>
+    </a>
+    <a href="map.html" class="quick-card">
+      <div class="qc-icon blue">🗺️</div>
+      <div>
+        <div class="qc-name">Find Mechanics</div>
+        <div class="qc-desc">Offline map + filters</div>
+      </div>
+    </a>
+    <div class="quick-card" onclick="showToast('Vehicle Health Check coming in next update 🔋','info')">
+      <div class="qc-icon green">🔋</div>
+      <div>
+        <div class="qc-name">Health Check</div>
+        <div class="qc-desc">10-point checklist</div>
+      </div>
+    </div>
+    <div class="quick-card" onclick="showToast('Breakdown History coming in next update 📋','info')">
+      <div class="qc-icon purple">📋</div>
+      <div>
+        <div class="qc-name">My History</div>
+        <div class="qc-desc">Past breakdowns</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SOS MODAL -->
+<div class="modal-overlay" id="sosModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">🚨 Nearest Help</div>
+      <div class="modal-close" onclick="closeSOS()">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-sub" id="sosLocation">📍 Getting your location...</div>
+      <div id="sosServices"></div>
+      <button class="modal-map-btn" onclick="window.location.href='map.html'">
+        🗺️ Show All on Map
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/nav.js"></script>
+<script>initNav('driver','home');</script>
+
+<script src="../js/auth.js"></script>
+<script src="../js/network.js"></script>
+<script>
+// ── Guard ──
+requireAuth('driver');
+const user = getCurrentUser();
+
+// ── Greeting ──
+document.getElementById('greetName').textContent = 'Hey ' + (user?.name?.split(' ')[0] || 'there') + ' 👋';
+document.getElementById('greetSub').textContent =
+  (user?.vehicle?.type || 'Vehicle') + ' · ' + (user?.city || 'Maharashtra');
+document.getElementById('greetAvatar').textContent = (user?.name?.[0] || '?').toUpperCase();
+
+// ── Stats ──
+const mechanics = getAllMechanics();
+document.getElementById('numMechanics').textContent = mechanics.length;
+const history = JSON.parse(localStorage.getItem('bs_history') || '[]');
+document.getElementById('numDiag').textContent = history.length;
+
+// ── SOS ──
+function openSOS() {
+  document.getElementById('sosModal').classList.add('open');
+  document.getElementById('sosServices').innerHTML =
+    '<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">📍 Locating nearest services...</div>';
+
+  function loadSOSData(lat, lng) {
+    document.getElementById('sosLocation').textContent =
+      '📍 Location acquired · Searching nearby services…';
+
+    Promise.all([
+      fetch('../data/hospitals.json').then(r => r.json()),
+      fetch('../data/fuel-stations.json').then(r => r.json()),
+      fetch('../data/police.json').then(r => r.json()),
+    ]).then(([hospitals, fuel, police]) => {
+      const mechanics = getAllMechanics();
+
+      const nearest = (arr) => arr.reduce((best, item) => {
+        const d = haversineDistance(lat, lng, item.lat, item.lng);
+        return !best || d < best.dist ? { ...item, dist: d } : best;
+      }, null);
+
+      const nm = nearest(mechanics);
+      const nh = nearest(hospitals);
+      const nf = nearest(fuel);
+      const np = nearest(police);
+
+      const services = [
+        { icon:'🔧', label:'Mechanic', data:nm, iconBg:'rgba(245,158,11,.12)', name:'No mechanics registered yet', phone:null },
+        { icon:'🏥', label:'Hospital', data:nh, iconBg:'rgba(239,68,68,.12)' },
+        { icon:'⛽', label:'Fuel',     data:nf, iconBg:'rgba(16,185,129,.12)' },
+        { icon:'👮', label:'Police',   data:np, iconBg:'rgba(167,139,250,.12)' },
+      ];
+
+      document.getElementById('sosLocation').textContent =
+        '📍 Location: ' + (user?.city || 'Maharashtra') + ' · Showing nearest 4 services';
+
+      document.getElementById('sosServices').innerHTML = services.map(svc => {
+        const d = svc.data;
+        if (!d) return `
+          <div class="sos-service-card">
+            <div class="sos-svc-icon" style="background:${svc.iconBg}">${svc.icon}</div>
+            <div>
+              <div class="sos-svc-name">${svc.label}</div>
+              <div class="sos-svc-meta">${svc.name || 'None found nearby'}</div>
+            </div>
+          </div>`;
+        const phone = d.phone || d.phone;
+        return `
+          <div class="sos-service-card">
+            <div class="sos-svc-icon" style="background:${svc.iconBg}">${svc.icon}</div>
+            <div style="flex:1;min-width:0">
+              <div class="sos-svc-name">${d.name}</div>
+              <div class="sos-svc-meta">${d.address || ''}</div>
+            </div>
+            <div class="sos-svc-dist">${d.dist} km</div>
+            ${phone ? `<a class="sos-call-btn" href="tel:${phone}">📞 Call</a>` : ''}
+          </div>`;
+      }).join('');
+    }).catch(() => {
+      document.getElementById('sosServices').innerHTML =
+        '<div style="color:var(--muted);font-size:13px;padding:10px">Unable to load service data.</div>';
+    });
+  }
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => loadSOSData(pos.coords.latitude, pos.coords.longitude),
+      () => {
+        const cc = getCityCenter(user?.city || 'Mumbai');
+        loadSOSData(cc.lat, cc.lng);
+      },
+      { timeout: 6000 }
+    );
+  } else {
+    const cc = getCityCenter(user?.city || 'Mumbai');
+    loadSOSData(cc.lat, cc.lng);
+  }
+}
+
+function closeSOS() {
+  document.getElementById('sosModal').classList.remove('open');
+}
+</script>
+</body>
+</html>

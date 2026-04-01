@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BreakShield — Mechanic Map</title>
+<link rel="manifest" href="../manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root {
+  --bg:#07090e; --surface:#0e1118; --card:#131720; --card2:#171c27;
+  --border:#1e2535; --border2:#252d40; --accent:#f59e0b;
+  --blue:#3b82f6; --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --text:#dde3f0; --muted:#5a6480; --subtle:#8e9ab8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Outfit',sans-serif; min-height:100vh; padding-bottom:64px;
+  overflow-x:hidden;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.02) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.02) 1px,transparent 1px);
+  background-size:48px 48px; pointer-events:none;
+}
+
+
+/* Search bar */
+.search-wrap {
+  flex:1; position:relative;
+}
+.search-input {
+  width:100%; padding:10px 14px 10px 38px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; color:var(--text);
+  font-family:'Outfit',sans-serif; font-size:13px; outline:none;
+  transition:border-color .2s;
+}
+.search-input:focus { border-color:var(--accent); }
+.search-input::placeholder { color:var(--muted); }
+.search-icon {
+  position:absolute; left:12px; top:50%;
+  transform:translateY(-50%); font-size:14px; color:var(--muted);
+}
+
+/* Filter toggle */
+.filter-btn {
+  width:40px; height:40px; border-radius:10px; flex-shrink:0;
+  background:var(--surface); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; cursor:pointer; transition:all .2s;
+}
+.filter-btn:hover { border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.06); }
+.filter-btn.active { border-color:var(--accent); background:rgba(245,158,11,.1); }
+
+/* MAP container */
+#map {
+  width:100%; height:calc(100vh - 52px - 38px - 64px - 130px);
+  min-height:220px; max-height:400px;
+  z-index:1;
+}
+@media(min-width:769px){
+  #map{height:calc(100vh - 56px - 38px - 130px);}
+}
+
+/* Leaflet popup overrides */
+.leaflet-popup-content-wrapper {
+  background:var(--card) !important; border:1px solid var(--border2) !important;
+  border-radius:14px !important; box-shadow:0 8px 32px rgba(0,0,0,.6) !important;
+  color:var(--text) !important; font-family:'Outfit',sans-serif !important;
+}
+.leaflet-popup-tip { background:var(--card) !important; }
+.leaflet-popup-content { margin:14px 16px !important; font-size:13px !important; line-height:1.65 !important; }
+.popup-name { font-family:'Syne',sans-serif; font-size:15px; font-weight:900; margin-bottom:6px; }
+.popup-badge {
+  display:inline-block; padding:2px 9px; border-radius:999px;
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em;
+}
+.popup-row { margin-top:5px; color:var(--subtle); font-size:12px; }
+.popup-row span { color:var(--text); font-weight:600; }
+.popup-actions {
+  display:flex; gap:8px; margin-top:12px;
+}
+.popup-btn {
+  flex:1; padding:8px; border-radius:8px; border:none; cursor:pointer;
+  font-family:'Outfit',sans-serif; font-size:12px; font-weight:700;
+  text-align:center; text-decoration:none; display:block;
+  transition:all .2s;
+}
+.btn-call { background:rgba(16,185,129,.12); color:var(--green); border:1px solid rgba(16,185,129,.25); }
+.btn-call:hover { background:rgba(16,185,129,.22); }
+.btn-dir { background:rgba(245,158,11,.12); color:var(--accent); border:1px solid rgba(245,158,11,.25); }
+.btn-dir:hover { background:rgba(245,158,11,.22); }
+
+/* Legend */
+.legend-bar {
+  display:flex; gap:8px; padding:10px 14px;
+  overflow-x:auto; border-bottom:1px solid var(--border);
+  scrollbar-width:none; background:var(--surface);
+}
+.legend-bar::-webkit-scrollbar{display:none;}
+.leg-item {
+  display:flex; align-items:center; gap:5px; white-space:nowrap;
+  font-size:11px; font-weight:600; color:var(--subtle);
+}
+.leg-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+/* Mechanic list */
+.list-section {
+  position:relative; z-index:1;
+  padding:14px 16px; overflow-y:auto;
+  flex:1;
+}
+.list-title {
+  font-size:11px; font-weight:700; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:10px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.mech-card {
+  display:flex; align-items:center; gap:12px; padding:12px 14px;
+  border-radius:12px; background:var(--card); border:1px solid var(--border);
+  margin-bottom:8px; cursor:pointer; transition:all .2s;
+}
+.mech-card:hover { border-color:rgba(245,158,11,.35); background:rgba(245,158,11,.04); }
+.mech-av {
+  width:40px; height:40px; border-radius:10px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.mech-name { font-size:13px; font-weight:700; }
+.mech-meta { font-size:11px; color:var(--muted); margin-top:1px; }
+.mech-right { margin-left:auto; text-align:right; flex-shrink:0; }
+.mech-dist { font-size:13px; font-weight:700; color:var(--accent); }
+.mech-status {
+  display:inline-block; margin-top:3px; font-size:10px; font-weight:700;
+  padding:2px 7px; border-radius:999px;
+}
+.open-badge { background:rgba(16,185,129,.12); color:var(--green); border:1px solid rgba(16,185,129,.25); }
+.closed-badge { background:rgba(90,100,128,.12); color:var(--muted); border:1px solid rgba(90,100,128,.25); }
+
+/* Filter panel */
+.filter-panel {
+  position:fixed; bottom:64px; left:0; right:0; z-index:400;
+  background:var(--card); border-top:1px solid var(--border2);
+  padding:20px; transform:translateY(100%); transition:transform .35s cubic-bezier(.32,.72,0,1);
+  max-width:480px; margin:0 auto;
+}
+@media(min-width:769px){
+  .filter-panel{bottom:0;}
+}
+.filter-panel.open { transform:translateY(0); }
+.fp-title {
+  font-family:'Syne',sans-serif; font-size:16px; font-weight:900;
+  margin-bottom:16px; display:flex; justify-content:space-between;
+}
+.chips-wrap { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.chip {
+  padding:7px 12px; border-radius:8px; font-size:12px; font-weight:600;
+  border:1px solid var(--border); background:var(--surface); color:var(--subtle);
+  cursor:pointer; transition:all .18s; user-select:none;
+}
+.chip.active {
+  background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.4); color:var(--accent);
+}
+.fp-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.fp-label { font-size:13px; font-weight:600; }
+.fp-val { font-size:13px; font-weight:700; color:var(--accent); }
+.open-toggle {
+  display:flex; align-items:center; gap:10px; cursor:pointer;
+}
+.toggle-track {
+  width:42px; height:24px; border-radius:999px; background:var(--border);
+  position:relative; transition:background .2s;
+}
+.toggle-track.on { background:var(--green); }
+.toggle-thumb {
+  position:absolute; top:3px; left:3px;
+  width:18px; height:18px; border-radius:50%; background:#fff;
+  transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+.toggle-track.on .toggle-thumb { transform:translateX(18px); }
+.fp-apply {
+  width:100%; padding:13px; border-radius:10px; border:none; cursor:pointer;
+  background:var(--accent); color:#07090e;
+  font-family:'Outfit',sans-serif; font-size:14px; font-weight:700;
+  transition:all .2s;
+}
+.fp-apply:hover { background:#fbbf24; }
+.dist-slider {
+  width:100%; accent-color:var(--accent); cursor:pointer;
+}
+
+
+
+/* Offline map download bar */
+.offline-map-bar {
+  display:flex; align-items:center; gap:10px; padding:8px 16px;
+  background:var(--surface); border-bottom:1px solid var(--border);
+  position:relative; z-index:1;
+}
+.offline-map-bar .dl-btn {
+  padding:8px 14px; border-radius:8px; border:1px solid rgba(245,158,11,.3);
+  background:rgba(245,158,11,.08); color:var(--accent);
+  font-family:'Outfit',sans-serif; font-size:12px; font-weight:700;
+  cursor:pointer; transition:all .2s; white-space:nowrap;
+  display:flex; align-items:center; gap:6px;
+}
+.offline-map-bar .dl-btn:hover:not(:disabled) {
+  background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.5);
+}
+.offline-map-bar .dl-btn:disabled {
+  cursor:not-allowed;
+}
+.offline-map-bar .dl-btn.downloaded {
+  border-color:rgba(16,185,129,.3); background:rgba(16,185,129,.08);
+  color:var(--green);
+}
+.offline-map-bar .dl-progress {
+  font-size:11px; color:var(--muted); display:none;
+  flex:1; min-width:0; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+
+/* No result */
+.no-result {
+  text-align:center; padding:24px; color:var(--muted); font-size:13px; line-height:1.7;
+}
+</style>
+</head>
+<body>
+<div id="gpsLoader" style="
+  position:fixed; inset:0; z-index:9999;
+  background:var(--bg);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:16px;
+">
+  <div style="
+    width:56px; height:56px; border-radius:50%;
+    border:3px solid var(--border);
+    border-top-color:var(--accent);
+    animation:spin 1s linear infinite;
+  "></div>
+  <div style="font-family:Syne;font-size:16px;
+              color:var(--text);">Getting your location...</div>
+  <div style="font-size:12px;color:var(--muted);">
+    Using device GPS — no internet needed</div>
+</div>
+<style>@keyframes spin { to { transform:rotate(360deg) } }</style>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+
+<div style="position:relative;z-index:1;padding:0 16px;background:rgba(7,9,14,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;height:52px;">
+  <div class="search-wrap" style="flex:1;position:relative">
+    <span class="search-icon">🔍</span>
+    <input type="text" class="search-input" id="searchInput"
+           placeholder="Search mechanic, area, service…" oninput="onSearch()"/>
+  </div>
+  <div class="filter-btn" id="filterBtn" onclick="toggleFilter()">⚙️</div>
+</div>
+
+<!-- Offline Map Download -->
+<div class="offline-map-bar">
+  <button class="dl-btn" id="offlineMapBtn"
+          onclick="downloadChinchotiMap(this, document.getElementById('offlineMapProgress'))">
+    📥 Download Chinchoti–Kaman Offline Map
+  </button>
+  <span class="dl-progress" id="offlineMapProgress"></span>
+</div>
+
+<div id="map"></div>
+
+<div class="legend-bar">
+  <div class="leg-item"><div class="leg-dot" style="background:#3b82f6"></div>You</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#f59e0b"></div>Mechanic (Open)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#6b7585"></div>Mechanic (Closed)</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#ef4444"></div>Hospital</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#10b981"></div>Fuel</div>
+  <div class="leg-item"><div class="leg-dot" style="background:#a78bfa"></div>Police</div>
+</div>
+
+<div class="list-section">
+  <div class="list-title">
+    <span>Mechanics Near You</span>
+    <span id="mechCount" style="color:var(--accent);font-size:12px"></span>
+  </div>
+  <div id="mechList"></div>
+</div>
+
+<!-- FILTER PANEL -->
+<div class="filter-panel" id="filterPanel">
+  <div class="fp-title">
+    <span>🎛️ Filters</span>
+    <span style="font-size:13px;cursor:pointer;color:var(--muted);font-family:'Outfit',sans-serif"
+          onclick="toggleFilter()">✕ Close</span>
+  </div>
+
+  <div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+              color:var(--muted);margin-bottom:10px">Service Type</div>
+  <div class="chips-wrap" id="serviceChips">
+    <div class="chip" onclick="toggleChip(this)">🛞 Tyre</div>
+    <div class="chip" onclick="toggleChip(this)">🔋 Battery</div>
+    <div class="chip" onclick="toggleChip(this)">🛢️ Engine</div>
+    <div class="chip" onclick="toggleChip(this)">🔩 Brakes</div>
+    <div class="chip" onclick="toggleChip(this)">❄️ AC</div>
+    <div class="chip" onclick="toggleChip(this)">⚡ Electrical</div>
+    <div class="chip" onclick="toggleChip(this)">🏍️ Two-Wheeler</div>
+    <div class="chip" onclick="toggleChip(this)">🚛 Towing</div>
+  </div>
+
+  <div class="fp-row">
+    <div>
+      <div class="fp-label">Max Distance</div>
+    </div>
+    <div class="fp-val" id="distVal">10 km</div>
+  </div>
+  <input type="range" class="dist-slider" id="distSlider"
+         min="1" max="20" value="10" oninput="document.getElementById('distVal').textContent=this.value+' km'"/>
+
+  <div class="fp-row" style="margin-top:14px">
+    <div class="fp-label">Open Now Only</div>
+    <div class="open-toggle" onclick="toggleOpenNow()">
+      <div class="toggle-track" id="openToggle"><div class="toggle-thumb"></div></div>
+    </div>
+  </div>
+
+  <button class="fp-apply" onclick="applyFilters()">Apply Filters</button>
+</div>
+
+<script src="../js/nav.js"></script>
+<script>initNav('driver','map');</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../js/auth.js"></script>
+<script src="../js/trust-score.js"></script>
+<script src="../js/network.js"></script>
+<script>
+requireAuth('driver');
+const user = getCurrentUser();
+
+let map, userLat, userLng;
+let allMarkers = [];  // {marker, data, type}
+let filterOpenNow = false;
+let filterServices = [];
+let filterDist = 20;
+
+// ── Icons ──
+const TYPE_COLOR = {
+  mechanic_open:'#f59e0b', mechanic_closed:'#6b7585',
+  hospital:'#ef4444', fuel:'#10b981', police:'#a78bfa', user:'#3b82f6'
+};
+const TYPE_ICON_EMOJI = {
+  mechanic:'🔧', hospital:'🏥', fuel:'⛽', police:'👮'
+};
+
+function makePin(color, emoji, size=34) {
+  return L.divIcon({
+    className:'',
+    html:`<div style="
+      width:${size}px;height:${size}px;border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      background:${color};border:2px solid rgba(255,255,255,.25);
+      display:flex;align-items:center;justify-content:center;
+      box-shadow:0 3px 12px rgba(0,0,0,.5);
+    "><span style="transform:rotate(45deg);font-size:${size*.42}px">${emoji}</span></div>`,
+    iconSize:[size,size], iconAnchor:[size/2,size], popupAnchor:[0,-size]
+  });
+}
+function userPin() {
+  return L.divIcon({
+    className:'',
+    html:`<div style="width:18px;height:18px;border-radius:50%;background:#3b82f6;
+      border:3px solid #fff;box-shadow:0 0 0 4px rgba(59,130,246,.3),0 3px 12px rgba(0,0,0,.5)">
+    </div>`,
+    iconSize:[18,18], iconAnchor:[9,9]
+  });
+}
+
+function addTileLayer(map) {
+  // Primary: OSM (cached by service worker)
+  const osmLayer = L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+      attribution: '© OpenStreetMap contributors',
+      maxZoom: 19,
+      // Leaflet will use service worker cache automatically
+      // because SW intercepts these fetch requests
+    }
+  );
+  
+  osmLayer.addTo(map);
+  
+  // Handle tile load errors gracefully
+  osmLayer.on('tileerror', function(error) {
+    // Tile failed — service worker returns grey placeholder
+    // No action needed, Leaflet handles it
+    console.log('Tile served from cache or placeholder');
+  });
+}
+
+// ── Init Map ──
+function initMapWithLocation(lat, lng, source) {
+  // hide loader
+  document.getElementById('gpsLoader').style.display = 'none';
+  
+  // show source badge on map
+  // source = 'gps' or 'city-fallback'
+  if(source === 'city-fallback') {
+    showToast('Using city center — GPS unavailable', 'info');
+  }
+  
+  userLat = lat; userLng = lng;
+  
+  // NOW initialize Leaflet with real coords
+  map = L.map('map', {
+    center: [lat, lng],
+    zoom: 15,
+    zoomControl: true
+  });
+  
+  // add tiles (see Fix 2 for offline tile layer)
+  addTileLayer(map);
+  
+  // blue dot for user — NOT a default marker
+  const userIcon = L.divIcon({
+    className: '',
+    html: `<div style="
+      width:18px; height:18px; border-radius:50%;
+      background:#3b82f6;
+      border:3px solid white;
+      box-shadow:0 0 0 4px rgba(59,130,246,0.25),
+                 0 2px 8px rgba(0,0,0,0.4);
+    "></div>`,
+    iconSize:[18,18], iconAnchor:[9,9]
+  });
+  
+  userMarker = L.marker([lat, lng], { icon: userIcon })
+    .addTo(map)
+    .bindPopup('<b>📍 You are here</b>');
+  
+  // load all other data
+  loadAllMarkers(lat, lng);
+  
+  return map;
+}
+
+// ── Inline POI data (hospitals, fuel, police) ──
+const LOCAL_HOSPITALS = [
+  { id:"H-001", name:"Platinum Hospital Vasai", type:"hospital", phone:"", address:"Vasai West, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3919, lng:72.8397 },
+  { id:"H-002", name:"Sanjivani Hospital Vasai", type:"hospital", phone:"", address:"Vasai West, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3827, lng:72.8343 }
+];
+const LOCAL_FUEL = [
+  { id:"F-001", name:"HP Petrol Pump Chinchoti", type:"fuel", phone:"", address:"Near NH48, Chinchoti, Vasai-Virar", district:"palghar", lat:19.2859, lng:72.9565 },
+  { id:"F-002", name:"Kaman Service Center — Indian Oil", type:"fuel", phone:"", address:"Kaman Highway, Vasai-Virar", district:"palghar", lat:19.3147, lng:72.9958 },
+  { id:"F-003", name:"Priti Petroleum", type:"fuel", phone:"", address:"Chinchoti–Kaman area, Vasai-Virar", district:"palghar", lat:19.2967, lng:72.9651 }
+];
+const LOCAL_POLICE = [
+  { id:"P-001", name:"Naigaon Police Station", type:"police", phone:"", address:"Naigaon, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3519, lng:72.8703 },
+  { id:"P-002", name:"Vasai Road Police Station", type:"police", phone:"", address:"Vasai Road, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3847, lng:72.8295 }
+];
+
+function loadAllMarkers(lat, lng) {
+  const mechanics = getAllMechanics();
+  mechanics.forEach(m => addMarker(m, 'mechanic'));
+  LOCAL_HOSPITALS.forEach(h => addMarker(h, 'hospital'));
+  LOCAL_FUEL.forEach(f => addMarker(f, 'fuel'));
+  LOCAL_POLICE.forEach(p => addMarker(p, 'police'));
+  renderList(mechanics);
+}
+
+function addMarker(data, type) {
+  const isOpen = type === 'mechanic' ? isMechanicOpen(data) : true;
+  const color = type === 'mechanic'
+    ? (isOpen ? TYPE_COLOR.mechanic_open : TYPE_COLOR.mechanic_closed)
+    : TYPE_COLOR[type];
+  const emoji = TYPE_ICON_EMOJI[type];
+  const dist = haversineDistance(userLat, userLng, data.lat, data.lng);
+
+  const score = type === 'mechanic' ? calculateTrustScore(data) : null;
+  const badge = score !== null ? trustScoreBadge(score) : null;
+
+  const popupHtml = `
+    <div class="popup-name">${data.name}</div>
+    <span class="popup-badge" style="background:${color}22;color:${color};border:1px solid ${color}44">
+      ${type.toUpperCase()}
+    </span>
+    ${type === 'mechanic' && data.garageType ? `<div class="popup-row">Type: <span>${data.garageType}</span></div>` : ''}
+    ${data.address ? `<div class="popup-row">📍 <span>${data.address}</span></div>` : ''}
+    <div class="popup-row">📏 <span>${dist} km away</span></div>
+    ${type === 'mechanic' ? `<div class="popup-row">🕐 <span>${isOpen ? '✅ Open Now' : '❌ Closed'}</span></div>` : ''}
+    ${score !== null ? `<div class="popup-row">Trust Score: <span style="color:${badge.color}">${score}/100 · ${badge.label}</span></div>` : ''}
+    ${data.phone ? `<div class="popup-row">📞 <span>${data.phone}</span></div>` : ''}
+    <div class="popup-actions">
+      ${data.phone ? `<a class="popup-btn btn-call" href="tel:${data.phone}">📞 Call</a>` : ''}
+      <button class="popup-btn btn-dir" onclick="getDirections(${data.lat},${data.lng},'${(data.name||"").replace(/'/g,"\\'")}')">📍 Directions</button>
+    </div>`;
+
+  const marker = L.marker([data.lat, data.lng], {icon:makePin(color,emoji)});
+  marker.addTo(map);
+  marker.bindPopup(popupHtml, {maxWidth:260});
+
+  allMarkers.push({ marker, data, type, dist, isOpen });
+}
+
+function renderList(mechanics) {
+  const sorted = mechanics
+    .map(m => ({ ...m, dist: haversineDistance(userLat, userLng, m.lat, m.lng), isOpen: isMechanicOpen(m) }))
+    .sort((a,b) => a.dist - b.dist);
+
+  document.getElementById('mechCount').textContent = sorted.length + ' found';
+
+  if (sorted.length === 0) {
+    document.getElementById('mechList').innerHTML =
+      `<div class="no-result">🔧 No mechanics registered yet.<br>
+       <a href="../mechanic-register.html" style="color:var(--accent)">Be the first to register!</a></div>`;
+    return;
+  }
+
+  document.getElementById('mechList').innerHTML = sorted.map(m => {
+    const score = calculateTrustScore(m);
+    const badge = trustScoreBadge(score);
+    const services = Array.isArray(m.services) ? m.services.slice(0,2).join(', ') : (m.services || '');
+    return `<div class="mech-card" onclick="flyToMechanic(${m.lat},${m.lng},'${m.name.replace(/'/g,"\\'")}')">
+      <div class="mech-av" style="background:rgba(245,158,11,.1)">🔧</div>
+      <div style="flex:1;min-width:0">
+        <div class="mech-name">${m.name}</div>
+        <div class="mech-meta">${services || m.garageType || 'General Repair'} · ${m.city || ''}</div>
+      </div>
+      <div class="mech-right">
+        <div class="mech-dist">${m.dist} km</div>
+        <span class="mech-status ${m.isOpen ? 'open-badge':'closed-badge'}">${m.isOpen?'Open':'Closed'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function flyToMechanic(lat, lng, name) {
+  map.flyTo([lat,lng], 17, {duration:1.2});
+  const entry = allMarkers.find(e => e.data.name === name);
+  if (entry) entry.marker.openPopup();
+}
+
+// ── Search ──
+function onSearch() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  allMarkers.forEach(({ marker, data, type }) => {
+    if (type !== 'mechanic') return;
+    const txt = (data.name + ' ' + (data.services||[]).join(' ') + ' ' + (data.address||'')).toLowerCase();
+    const show = !q || txt.includes(q);
+    if (show) { if (!map.hasLayer(marker)) marker.addTo(map); }
+    else       { if (map.hasLayer(marker))  map.removeLayer(marker); }
+  });
+}
+
+// ── Filter ──
+function toggleFilter() {
+  document.getElementById('filterPanel').classList.toggle('open');
+  document.getElementById('filterBtn').classList.toggle('active');
+}
+function toggleChip(el) { el.classList.toggle('active'); }
+function toggleOpenNow() {
+  filterOpenNow = !filterOpenNow;
+  document.getElementById('openToggle').classList.toggle('on', filterOpenNow);
+}
+function applyFilters() {
+  filterDist = parseInt(document.getElementById('distSlider').value);
+  filterServices = [...document.querySelectorAll('#serviceChips .chip.active')]
+    .map(c => c.textContent.trim().replace(/^.\s/,'').toLowerCase());
+
+  allMarkers.forEach(({ marker, data, type, dist, isOpen }) => {
+    if (type !== 'mechanic') return;
+    let show = true;
+    if (filterOpenNow && !isOpen) show = false;
+    if (dist > filterDist) show = false;
+    if (filterServices.length > 0) {
+      const svcStr = (Array.isArray(data.services) ? data.services.join(' ') : '').toLowerCase();
+      const anyMatch = filterServices.some(f => svcStr.includes(f));
+      if (!anyMatch) show = false;
+    }
+    if (show) { if (!map.hasLayer(marker)) marker.addTo(map); }
+    else       { if (map.hasLayer(marker))  map.removeLayer(marker); }
+  });
+  toggleFilter();
+}
+
+// ── GPS Tracking & Init ──
+const GPS_TIMEOUT = 15000;  // 15 seconds max wait
+const GPS_OPTIONS = {
+  enableHighAccuracy: true,  // use GPS chip not wifi
+  timeout: GPS_TIMEOUT,
+  maximumAge: 30000          // accept cached position up to 30s old
+};
+
+const CITY_CENTERS = {
+  'Mumbai':  { lat: 19.0760, lng: 72.8777 },
+  'Pune':    { lat: 18.5204, lng: 73.8567 },
+  'Nagpur':  { lat: 21.1458, lng: 79.0882 },
+  'Nashik':  { lat: 20.0059, lng: 73.7898 }
+};
+
+let userMarker = null;
+
+function startGPS() {
+  if (!navigator.geolocation) {
+    // browser doesn't support GPS
+    useCityFallback();
+    return;
+  }
+  
+  navigator.geolocation.getCurrentPosition(
+    // SUCCESS — got real GPS
+    (position) => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const accuracy = position.coords.accuracy; // metres
+      
+      console.log(`GPS locked: ${lat}, ${lng} accuracy: ${accuracy}m`);
+      
+      initMapWithLocation(lat, lng, 'gps');
+      
+      // Watch position for updates
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          const l = pos.coords.latitude;
+          const g = pos.coords.longitude;
+          if(userMarker) {
+            userMarker.setLatLng([l, g]);
+          }
+        },
+        null,
+        { enableHighAccuracy: true, maximumAge: 10000 }
+      );
+    },
+    
+    // ERROR — GPS failed or denied
+    (error) => {
+      console.warn('GPS error:', error.code, error.message);
+      // error.code: 1=denied 2=unavailable 3=timeout
+      useCityFallback();
+    },
+    
+    GPS_OPTIONS
+  );
+}
+
+function useCityFallback() {
+  const city = user.city || 'Pune';
+  const coords = CITY_CENTERS[city] || CITY_CENTERS['Pune'];
+  initMapWithLocation(coords.lat, coords.lng, 'city-fallback');
+}
+
+// Start everything
+startGPS();
+
+// ── Offline Routing Integration ──
+async function getDirections(destLat, destLng, destName) {
+  if (typeof OfflineRouter === 'undefined') {
+    showToast('Router loading… try again', 'warning');
+    return;
+  }
+  // Close any open popup
+  map.closePopup();
+  showToast('Calculating offline route...', 'info');
+
+  try {
+    // Route from user's current location to destination (Async)
+    var result = await OfflineRouter.getRoute(map, userLat, userLng, destLat, destLng, destName);
+
+    if (result) {
+      var msg = '🗺️ Route: ' + result.distance_km + ' km · ~' + result.eta_minutes + ' min';
+      if (result.fallback) msg += ' (approx)';
+      showToast(msg, 'success');
+    } else {
+      showToast('Could not find route', 'error');
+    }
+  } catch (err) {
+    showToast('Error calculating route', 'error');
+    console.error(err);
+  }
+}
+</script>
+<script src="../js/router.js"></script>
+<script src="../js/offline-map.js"></script>
+</body>
+</html>

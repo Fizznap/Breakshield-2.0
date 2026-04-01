@@ -1,0 +1,48 @@
+{
+  "version": "3.0",
+  "description": "Chinchoti-Kaman offline routing graph — auto-built from OSRM road geometry",
+  "region": "Chinchoti-Kaman (20km radius)",
+  "nodeSpacing": "~120m",
+  "roads": [
+    {
+      "id": 0,
+      "name": "Kaman-Vasai Road (Neel Auto → Om Sai → Naigaon → IAW approach)",
+      "coordCount": 308,
+      "source": "OSRM road geometry from OpenStreetMap"
+    },
+    {
+      "id": 1,
+      "name": "IAW → Naigaon-Vasai Rd → Vasai East → Platinum Hospital",
+      "coordCount": 348,
+      "source": "OSRM road geometry from OpenStreetMap"
+    }
+  ],
+  "graphBuildSettings": {
+    "nodeSpacingKm": 0.12,
+    "crossConnectThresholdKm": 0.15,
+    "bidirectional": true
+  },
+  "pois": {
+    "neel":     { "lat": 19.3534, "lng": 72.9092, "name": "Neel Auto Garage" },
+    "nn":       { "lat": 19.3089, "lng": 72.9952, "name": "N N Two Wheeler" },
+    "laxmi":    { "lat": 19.3006, "lng": 72.9721, "name": "Laxmi Car Garage" },
+    "omsai":    { "lat": 19.3514, "lng": 72.8842, "name": "Om Sai Motors" },
+    "iaw":      { "lat": 19.3651, "lng": 72.8726, "name": "Indian Auto Works" },
+    "platinum": { "lat": 19.3919, "lng": 72.8397, "name": "Platinum Hospital" },
+    "sanjivani":{ "lat": 19.3827, "lng": 72.8343, "name": "Sanjivani Hospital" },
+    "naigaon":  { "lat": 19.3519, "lng": 72.8703, "name": "Naigaon Police Stn" },
+    "vasai_p":  { "lat": 19.3847, "lng": 72.8295, "name": "Vasai Road Police" },
+    "hp_fuel":  { "lat": 19.2859, "lng": 72.9565, "name": "HP Petrol Pump" },
+    "io_fuel":  { "lat": 19.3147, "lng": 72.9958, "name": "Indian Oil Kaman" },
+    "priti":    { "lat": 19.2967, "lng": 72.9651, "name": "Priti Petroleum" }
+  },
+  "notes": [
+    "Graph is built at runtime by js/router.js from inline OSRM road geometry arrays.",
+    "Each road array contains 300+ real [lat,lng] coordinate pairs from OpenStreetMap.",
+    "Nodes are auto-sampled every ~120m producing ~100+ graph nodes.",
+    "Edges are bidirectional and reference road geometry index ranges for smooth drawing.",
+    "Cross-road connections are auto-detected where roads come within 150m.",
+    "Dijkstra shortest-path algorithm is used for offline routing.",
+    "If user or destination is >3km from road graph, a dashed straight-line fallback is used."
+  ]
+}

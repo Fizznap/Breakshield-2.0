@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BreakShield — Login / Register</title>
+<link rel="manifest" href="manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+<style>
+:root {
+  --bg:#07090e; --surface:#0e1118; --card:#131720; --card2:#171c27;
+  --border:#1e2535; --border2:#252d40; --accent:#f59e0b;
+  --blue:#3b82f6; --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --text:#dde3f0; --muted:#5a6480; --subtle:#8e9ab8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Outfit',sans-serif; min-height:100vh;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.02) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.02) 1px,transparent 1px);
+  background-size:48px 48px; pointer-events:none;
+}
+.glow-tl {
+  position:fixed; top:-180px; left:-150px;
+  width:500px; height:500px; border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,.07) 0%,transparent 65%);
+  pointer-events:none; z-index:0;
+  animation:breathe 7s ease-in-out infinite;
+}
+.glow-br {
+  position:fixed; bottom:-120px; right:-120px;
+  width:400px; height:400px; border-radius:50%;
+  background:radial-gradient(circle,rgba(59,130,246,.06) 0%,transparent 65%);
+  pointer-events:none; z-index:0;
+  animation:breathe 9s ease-in-out infinite reverse;
+}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+
+nav {
+  position:sticky; top:0; z-index:100; height:58px; padding:0 24px;
+  display:flex; align-items:center; justify-content:space-between;
+  background:rgba(7,9,14,.88); backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo {
+  font-family:'Syne',sans-serif; font-size:18px; font-weight:900;
+  letter-spacing:.07em; color:var(--accent);
+  display:flex; align-items:center; gap:9px;
+}
+.pulse-dot {
+  width:8px; height:8px; border-radius:50%; background:var(--accent);
+  animation:pDot 2s ease-in-out infinite;
+}
+@keyframes pDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+
+.page {
+  position:relative; z-index:1;
+  max-width:480px; margin:0 auto; padding:40px 20px 60px;
+}
+
+/* Tab switcher */
+.tab-bar {
+  display:flex; background:var(--surface); border:1px solid var(--border);
+  border-radius:12px; padding:4px; gap:4px; margin-bottom:32px;
+}
+.tab-btn {
+  flex:1; padding:10px; border-radius:9px; border:none; cursor:pointer;
+  font-family:'Outfit',sans-serif; font-size:14px; font-weight:700;
+  background:transparent; color:var(--muted); transition:all .2s;
+}
+.tab-btn.active { background:var(--card); color:var(--accent); }
+
+.tab-panel { display:none; animation:fadeUp .35s ease; }
+.tab-panel.active { display:block; }
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Page heading */
+.auth-title {
+  font-family:'Syne',sans-serif; font-size:28px; font-weight:900;
+  margin-bottom:6px;
+}
+.auth-title span{color:var(--accent);}
+.auth-sub { font-size:14px; color:var(--muted); margin-bottom:28px; line-height:1.6; }
+
+/* Type selector cards */
+.type-cards {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:28px;
+}
+.type-card {
+  padding:20px 16px; border-radius:14px;
+  border:2px solid var(--border); background:var(--card);
+  cursor:pointer; transition:all .2s; text-align:center;
+}
+.type-card:hover { border-color:rgba(245,158,11,.4); background:rgba(245,158,11,.04); }
+.type-card.selected {
+  border-color:var(--accent); background:rgba(245,158,11,.08);
+}
+.type-card-icon { font-size:32px; margin-bottom:10px; }
+.type-card-name {
+  font-family:'Syne',sans-serif; font-size:15px; font-weight:800;
+  margin-bottom:5px; color:var(--text);
+}
+.type-card-desc { font-size:12px; color:var(--muted); line-height:1.5; }
+
+/* Form */
+.form-group { margin-bottom:16px; }
+.field-label {
+  display:flex; align-items:center; gap:5px;
+  font-size:11px; font-weight:700; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:8px;
+}
+.req { color:var(--accent); }
+.field-input, .field-select {
+  width:100%; padding:13px 16px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; color:var(--text);
+  font-family:'Outfit',sans-serif; font-size:14px; outline:none;
+  transition:border-color .2s, box-shadow .2s;
+}
+.field-input:focus, .field-select:focus {
+  border-color:var(--accent); box-shadow:0 0 0 3px rgba(245,158,11,.1);
+}
+.field-input::placeholder { color:var(--muted); }
+.field-select {
+  appearance:none; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6480' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center; padding-right:40px;
+}
+.field-select option { background:var(--surface); }
+
+.phone-wrap { display:flex; gap:0; }
+.phone-prefix {
+  padding:13px 14px; background:var(--card2);
+  border:1px solid var(--border); border-right:none;
+  border-radius:10px 0 0 10px; font-size:14px;
+  font-weight:600; color:var(--subtle); white-space:nowrap;
+  display:flex; align-items:center;
+}
+.phone-wrap .field-input { border-radius:0 10px 10px 0; }
+
+.field-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media(max-width:400px){.field-row{grid-template-columns:1fr;}}
+
+/* Chips */
+.chips-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+.chip {
+  padding:7px 14px; border-radius:8px;
+  border:1px solid var(--border); background:var(--surface);
+  font-size:12px; font-weight:600; color:var(--subtle);
+  cursor:pointer; transition:all .18s; user-select:none;
+}
+.chip:hover { border-color:rgba(245,158,11,.4); color:var(--text); }
+.chip.selected {
+  background:rgba(245,158,11,.1); border-color:rgba(245,158,11,.5); color:var(--accent);
+}
+
+/* Step navigation */
+.step-indicator {
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:28px;
+}
+.s-dot {
+  width:24px; height:24px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-weight:700;
+  border:2px solid var(--border); color:var(--muted);
+  background:var(--surface); transition:all .3s;
+}
+.s-dot.active { border-color:var(--accent); color:var(--accent); background:rgba(245,158,11,.1); }
+.s-dot.done   { border-color:var(--green); color:var(--green); background:rgba(16,185,129,.1); }
+.s-line { flex:1; height:1px; background:var(--border); transition:background .3s; }
+.s-line.done { background:var(--green); }
+
+/* Buttons */
+.btn-primary {
+  width:100%; padding:15px; border-radius:12px; border:none; cursor:pointer;
+  font-family:'Outfit',sans-serif; font-size:15px; font-weight:700;
+  background:var(--accent); color:#07090e;
+  box-shadow:0 0 28px rgba(245,158,11,.22); transition:all .2s; margin-top:8px;
+}
+.btn-primary:hover { background:#fbbf24; transform:translateY(-1px); box-shadow:0 0 40px rgba(245,158,11,.35); }
+.btn-primary:active { transform:translateY(0); }
+.btn-ghost {
+  width:100%; padding:13px; border-radius:12px; cursor:pointer; margin-top:8px;
+  font-family:'Outfit',sans-serif; font-size:14px; font-weight:600;
+  background:transparent; color:var(--muted); border:1px solid var(--border);
+  transition:all .2s;
+}
+.btn-ghost:hover { border-color:var(--border2); color:var(--subtle); }
+
+/* Error */
+.error-msg {
+  background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25);
+  border-radius:10px; padding:12px 14px; font-size:13px; color:var(--red);
+  margin-top:12px; display:none; animation:fadeUp .3s ease;
+}
+.error-msg.show { display:block; }
+
+/* Divider */
+.divider {
+  display:flex; align-items:center; gap:12px; margin:20px 0;
+  font-size:11px; color:var(--muted); font-weight:600; letter-spacing:.06em;
+}
+.divider::before, .divider::after {
+  content:''; flex:1; height:1px; background:var(--border);
+}
+
+/* Driver form (step 2) */
+#driverForm { display:none; animation:fadeUp .35s ease; }
+#driverForm.show { display:block; }
+</style>
+</head>
+<body>
+<div class="glow-tl"></div>
+<div class="glow-br"></div>
+
+<nav>
+  <div class="nav-logo"><div class="pulse-dot"></div>BreakShield</div>
+  <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;">
+    MH, India
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Login</button>
+    <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">Register</button>
+  </div>
+
+  <!-- ══ LOGIN ══ -->
+  <div class="tab-panel active" id="panelLogin">
+    <div class="auth-title">Welcome <span>back.</span></div>
+    <div class="auth-sub">Log in with your registered phone number.</div>
+
+    <div class="form-group">
+      <div class="field-label">Phone Number <span class="req">*</span></div>
+      <div class="phone-wrap">
+        <div class="phone-prefix">🇮🇳 +91</div>
+        <input type="tel" class="field-input" id="loginPhone"
+               placeholder="Enter 10-digit number" maxlength="10"
+               onkeydown="if(event.key==='Enter') doLogin()"/>
+      </div>
+    </div>
+
+    <div class="error-msg" id="loginError">No account found with this number. Please register first.</div>
+
+    <button class="btn-primary" onclick="doLogin()">Login →</button>
+
+    <div class="divider">OR</div>
+
+    <button class="btn-ghost" onclick="switchTab('register')">Create new account</button>
+  </div>
+
+  <!-- ══ REGISTER ══ -->
+  <div class="tab-panel" id="panelRegister">
+    <div class="auth-title">Join <span>BreakShield.</span></div>
+    <div class="auth-sub">Set up your profile in under a minute.</div>
+
+    <!-- Step indicator -->
+    <div class="step-indicator">
+      <div class="s-dot active" id="rs1">1</div>
+      <div class="s-line" id="rl1"></div>
+      <div class="s-dot" id="rs2">2</div>
+    </div>
+
+    <!-- STEP 1: Choose type -->
+    <div id="step1">
+      <div style="font-size:13px;color:var(--subtle);margin-bottom:16px;font-weight:600;">
+        Select your role
+      </div>
+      <div class="type-cards">
+        <div class="type-card" id="cardDriver" onclick="selectType('driver')">
+          <div class="type-card-icon">🚗</div>
+          <div class="type-card-name">I'm a Driver</div>
+          <div class="type-card-desc">Find mechanics when you break down</div>
+        </div>
+        <div class="type-card" id="cardMechanic" onclick="selectType('mechanic')">
+          <div class="type-card-icon">🔧</div>
+          <div class="type-card-name">I'm a Mechanic</div>
+          <div class="type-card-desc">List your garage, get found by drivers</div>
+        </div>
+      </div>
+      <div class="error-msg" id="typeError">Please select your role to continue.</div>
+    </div>
+
+    <!-- STEP 2 (driver only) -->
+    <div id="driverForm">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+        <div style="width:36px;height:36px;border-radius:10px;background:rgba(245,158,11,.12);
+                    display:flex;align-items:center;justify-content:center;font-size:18px;">🚗</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:800;">Driver Profile</div>
+          <div style="font-size:12px;color:var(--muted);">Tell us about yourself</div>
+        </div>
+        <button onclick="goBackStep()" style="margin-left:auto;background:transparent;border:1px solid var(--border);
+                color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px;
+                font-family:'Outfit',sans-serif;">← Back</button>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label">Full Name <span class="req">*</span></div>
+        <input type="text" class="field-input" id="regName" placeholder="e.g. Rahul Sharma"/>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label">Phone Number <span class="req">*</span></div>
+        <div class="phone-wrap">
+          <div class="phone-prefix">🇮🇳 +91</div>
+          <input type="tel" class="field-input" id="regPhone" placeholder="10-digit number" maxlength="10"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label">City <span class="req">*</span></div>
+        <select class="field-select" id="regCity">
+          <option value="">Select district</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Pune">Pune</option>
+          <option value="Nagpur">Nagpur</option>
+          <option value="Nashik">Nashik</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <div class="field-label">Vehicle Type <span class="req">*</span></div>
+        <div class="chips-wrap" id="vehicleChips">
+          <div class="chip" onclick="selectVehicle(this)">🚗 Car</div>
+          <div class="chip" onclick="selectVehicle(this)">🏍️ Bike</div>
+          <div class="chip" onclick="selectVehicle(this)">🛵 Scooter</div>
+          <div class="chip" onclick="selectVehicle(this)">🛺 Auto</div>
+          <div class="chip" onclick="selectVehicle(this)">🚚 Truck</div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="form-group" style="margin-bottom:0">
+          <div class="field-label">Vehicle Model</div>
+          <input type="text" class="field-input" id="regModel" placeholder="e.g. Honda City"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <div class="field-label">Year</div>
+          <input type="number" class="field-input" id="regYear"
+                 placeholder="e.g. 2020" min="1990" max="2025"/>
+        </div>
+      </div>
+
+      <div class="error-msg" id="regError">Please fill all required fields.</div>
+      <button class="btn-primary" style="margin-top:20px" onclick="doRegister()">
+        Create Account →
+      </button>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script src="js/auth.js"></script>
+<script src="js/network.js"></script>
+<script>
+let selectedType = null;
+let selectedVehicle = null;
+
+function switchTab(tab) {
+  document.getElementById('panelLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('panelRegister').classList.toggle('active', tab === 'register');
+  document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabRegister').classList.toggle('active', tab === 'register');
+}
+
+function selectType(type) {
+  selectedType = type;
+  document.getElementById('cardDriver').classList.toggle('selected', type === 'driver');
+  document.getElementById('cardMechanic').classList.toggle('selected', type === 'mechanic');
+  document.getElementById('typeError').classList.remove('show');
+
+  if (type === 'mechanic') {
+    // Redirect to mechanic registration
+    window.location.href = 'mechanic-register.html';
+  } else {
+    // Show driver form, hide step 1
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('driverForm').classList.add('show');
+    // Update step indicator
+    document.getElementById('rs1').className = 's-dot done';
+    document.getElementById('rs1').textContent = '✓';
+    document.getElementById('rl1').className = 's-line done';
+    document.getElementById('rs2').className = 's-dot active';
+  }
+}
+
+function goBackStep() {
+  selectedType = null;
+  document.getElementById('step1').style.display = 'block';
+  document.getElementById('driverForm').classList.remove('show');
+  document.getElementById('cardDriver').classList.remove('selected');
+  document.getElementById('cardMechanic').classList.remove('selected');
+  document.getElementById('rs1').className = 's-dot active';
+  document.getElementById('rs1').textContent = '1';
+  document.getElementById('rl1').className = 's-line';
+  document.getElementById('rs2').className = 's-dot';
+}
+
+function selectVehicle(el) {
+  document.querySelectorAll('#vehicleChips .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedVehicle = el.textContent.replace(/[^\w\s]/g, '').trim();
+}
+
+function doRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const city  = document.getElementById('regCity').value;
+  const model = document.getElementById('regModel').value.trim();
+  const year  = document.getElementById('regYear').value.trim();
+
+  if (!name || !phone || phone.length < 10 || !city || !selectedVehicle) {
+    document.getElementById('regError').classList.add('show');
+    document.getElementById('regError').textContent =
+      !phone || phone.length < 10
+        ? 'Please enter a valid 10-digit phone number.'
+        : 'Please fill all required fields and select a vehicle type.';
+    return;
+  }
+  document.getElementById('regError').classList.remove('show');
+
+  const user = {
+    id: 'U-' + Date.now(),
+    type: 'driver',
+    name,
+    phone,
+    city,
+    vehicle: {
+      type: selectedVehicle,
+      model: model || 'Not specified',
+      year: year || 'N/A'
+    },
+    savedMechanics: [],
+    registeredAt: new Date().toISOString()
+  };
+
+  localStorage.setItem('bs_current_user', JSON.stringify(user));
+  localStorage.setItem('bs_user_type', 'driver');
+  // Also save to keyed entry for login lookup
+  localStorage.setItem('bs_driver_' + user.id, JSON.stringify(user));
+  window.location.href = 'user/home.html';
+}
+
+function doLogin() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  if (!phone || phone.length < 10) {
+    const err = document.getElementById('loginError');
+    err.textContent = 'Please enter a valid 10-digit phone number.';
+    err.classList.add('show');
+    return;
+  }
+
+  // Check driver saved in bs_current_user (simple demo approach — check all stored users)
+  // Primary: check if there's a saved driver with this phone
+  let found = null;
+  let foundType = null;
+
+  // Check all localStorage for saved users (driver registrations save to bs_current_user)
+  // For a proper multi-user system, we check all bs_drivers_* keys
+  // But per spec, login searches localStorage for matching profile
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    try {
+      if (key.startsWith('bs_driver_')) {
+        const u = JSON.parse(localStorage.getItem(key));
+        if (u && u.phone === phone) { found = u; foundType = 'driver'; break; }
+      }
+      if (key.startsWith('bs_mechanics_')) {
+        const m = JSON.parse(localStorage.getItem(key));
+        if (m && (m.phone === phone || m.phone === '+91 ' + phone || m.phone === '+91' + phone)) {
+          found = m; foundType = 'mechanic'; break;
+        }
+      }
+    } catch(e) {}
+  }
+
+  // Also check bs_current_user as fallback (last registered driver)
+  if (!found) {
+    try {
+      const u = JSON.parse(localStorage.getItem('bs_current_user'));
+      if (u && u.phone === phone && u.type === 'driver') { found = u; foundType = 'driver'; }
+    } catch(e) {}
+  }
+
+  if (found) {
+    localStorage.setItem('bs_current_user', JSON.stringify(found));
+    localStorage.setItem('bs_user_type', foundType);
+    if (foundType === 'mechanic') {
+      window.location.href = 'mechanic/dashboard.html';
+    } else {
+      window.location.href = 'user/home.html';
+    }
+  } else {
+    document.getElementById('loginError').classList.add('show');
+  }
+}
+
+</script>
+</body>
+</html>

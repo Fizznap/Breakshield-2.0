@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BreakShield — Diagnose</title>
+<link rel="manifest" href="../manifest.json"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('../service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+<style>
+:root {
+  --bg:#07090e; --surface:#0e1118; --card:#131720; --card2:#171c27;
+  --border:#1e2535; --border2:#252d40; --accent:#f59e0b;
+  --blue:#3b82f6; --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --text:#dde3f0; --muted:#5a6480; --subtle:#8e9ab8;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Outfit',sans-serif; min-height:100vh; padding-bottom:80px;
+}
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.02) 1px, transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.02) 1px,transparent 1px);
+  background-size:48px 48px; pointer-events:none;
+}
+@keyframes pDot{0%,100%{opacity:1}50%{opacity:.25}}
+
+
+.wrap {
+  position:relative; z-index:1;
+  max-width:560px; margin:0 auto; padding:24px 16px 20px;
+}
+
+/* Page header */
+.page-tag {
+  display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;
+  border:1px solid rgba(245,158,11,.25);background:rgba(245,158,11,.07);
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);
+  margin-bottom:14px;animation:fadeUp .4s ease both;
+}
+.page-title{font-family:'Syne',sans-serif;font-size:26px;font-weight:900;margin-bottom:4px;animation:fadeUp .4s ease .06s both;}
+.page-title span{color:var(--accent);}
+.page-sub{font-size:13px;color:var(--muted);margin-bottom:24px;line-height:1.6;animation:fadeUp .4s ease .12s both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* Input card */
+.input-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:22px; margin-bottom:16px;
+  animation:fadeUp .4s ease .18s both;
+}
+.field-label {
+  font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px;display:block;
+}
+.field-select {
+  width:100%;padding:12px 16px;background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:14px;outline:none;
+  transition:border-color .2s;appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6480' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;padding-right:40px;
+  margin-bottom:16px;
+}
+.field-select:focus{border-color:var(--accent);}
+.field-select option{background:var(--surface);}
+.btn-diagnose {
+  width:100%;padding:14px;background:var(--accent);color:#07090e;
+  border:none;border-radius:10px;cursor:pointer;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:900;
+  box-shadow:0 0 24px rgba(245,158,11,.25);transition:all .2s;
+}
+.btn-diagnose:hover{background:#fbbf24;transform:translateY(-1px);box-shadow:0 0 36px rgba(245,158,11,.4);}
+.btn-diagnose:active{transform:translateY(0);}
+
+/* Placeholder */
+.placeholder-card {
+  background:var(--card); border:1px solid var(--border); border-radius:16px;
+  padding:32px; text-align:center; animation:fadeUp .4s ease .24s both;
+}
+
+/* Result card */
+.result-card {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:16px; padding:22px; display:none;
+  animation:fadeUp .4s ease;
+}
+.result-card.show{display:block;}
+
+.result-header {
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:16px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.result-row {
+  display:flex;justify-content:space-between;align-items:center;
+  padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;
+}
+.result-row:last-of-type{border-bottom:none;}
+.rk{color:var(--muted);font-weight:500;}
+.rv{font-weight:600;}
+
+.badge {
+  padding:3px 12px;border-radius:999px;
+  font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+}
+.badge-low{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+.badge-med{background:rgba(245,158,11,.12);color:var(--accent);border:1px solid rgba(245,158,11,.25);}
+.badge-high{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.25);}
+
+.score-wrap{display:flex;align-items:center;gap:10px;}
+.score-bar{width:80px;height:5px;background:var(--border);border-radius:999px;overflow:hidden;}
+.score-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--accent));border-radius:999px;}
+
+.result-block {
+  margin-top:14px;padding:14px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface);font-size:13px;line-height:1.65;
+}
+.rb-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.advice-line{margin-top:6px;display:flex;align-items:flex-start;gap:7px;font-size:13px;color:var(--subtle);}
+.advice-line::before{content:'›';color:var(--accent);font-weight:700;flex-shrink:0;}
+.alt-item{margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);}
+.alt-name{font-size:12px;font-weight:700;margin-bottom:2px;}
+.alt-desc{font-size:11px;color:var(--muted);line-height:1.5;}
+
+/* Nearby mechanics section */
+.nearby-section{margin-top:16px;}
+.nearby-title {
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:900;
+  color:var(--text);margin-bottom:12px;padding-top:16px;
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+}
+.mech-nearby-card {
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:14px;margin-bottom:10px;
+  animation:fadeUp .35s ease both;
+}
+.mn-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+.mn-av{width:38px;height:38px;border-radius:10px;background:rgba(245,158,11,.1);
+  border:1px solid rgba(245,158,11,.2);display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;}
+.mn-name{font-size:14px;font-weight:700;margin-bottom:3px;}
+.mn-meta{font-size:11px;color:var(--muted);}
+.mn-badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;text-align:right;flex-shrink:0;}
+.mn-badge{padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;}
+.mn-charge{
+  font-size:13px;font-weight:600;color:var(--green);
+  background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);
+  padding:4px 10px;border-radius:8px;margin-bottom:10px;display:inline-block;
+}
+.mn-actions{display:flex;gap:8px;}
+.mn-btn{
+  flex:1;padding:9px;border-radius:8px;border:none;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;
+  text-decoration:none;text-align:center;transition:all .2s;display:block;
+}
+.btn-c{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+.btn-c:hover{background:rgba(16,185,129,.2);}
+.btn-m{background:rgba(245,158,11,.1);color:var(--accent);border:1px solid rgba(245,158,11,.25);}
+.btn-m:hover{background:rgba(245,158,11,.2);}
+
+/* Cost estimate card */
+.cost-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:16px; margin-top:14px;
+}
+.cost-label {
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:10px;
+}
+.cost-range {
+  font-family:'Syne',sans-serif;font-size:22px;font-weight:900;color:var(--green);
+  margin-bottom:4px;
+}
+.cost-avg {
+  font-size:13px;color:var(--subtle);margin-bottom:6px;
+}
+.cost-avg strong{color:var(--text);font-weight:700;}
+.cost-meta {
+  font-size:11px;color:var(--muted);padding-top:8px;
+  border-top:1px solid var(--border);margin-top:8px;
+}
+.cost-from-tag {
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  font-size:10px;font-weight:700;margin-left:4px;
+  background:rgba(59,130,246,.08);color:var(--blue);border:1px solid rgba(59,130,246,.2);
+}
+
+/* Confidence badge */
+.conf-badge {
+  display:inline-flex;align-items:center;gap:5px;padding:3px 10px;
+  border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;
+}
+.conf-low{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.25);}
+.conf-med{background:rgba(245,158,11,.1);color:var(--accent);border:1px solid rgba(245,158,11,.25);}
+.conf-high{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+
+/* Service explanation */
+.svc-explain {
+  margin-top:14px;padding:14px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface);
+  font-size:13px;color:var(--subtle);line-height:1.65;
+}
+.svc-explain .svc-tag {
+  display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;
+  font-size:10px;font-weight:700;background:rgba(167,139,250,.08);
+  color:var(--purple);border:1px solid rgba(167,139,250,.2);margin-bottom:8px;
+}
+
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <div class="page-tag">⚡ Offline AI · No internet needed</div>
+  <div class="page-title">Break<span>down</span> Assistant</div>
+  <div class="page-sub">Select your symptom and exact condition for an instant diagnosis.</div>
+
+  <!-- INPUT CARD -->
+  <div class="input-card">
+    <label class="field-label">Symptom</label>
+    <select class="field-select" id="symptomSel" onchange="loadConditions()">
+      <option value="">— Select symptom —</option>
+      <option value="flat_tyre">🛞 Flat Tyre</option>
+      <option value="engine_overheat">🌡️ Engine Overheating</option>
+      <option value="battery_dead">🔋 Battery Dead</option>
+      <option value="brake_issue">🛑 Brake Issue</option>
+      <option value="engine_noise">🔊 Unusual Engine Noise</option>
+      <option value="fuel_issue">⛽ Fuel Issue</option>
+      <option value="two_wheeler_fault">🏍️ Two-Wheeler Fault</option>
+      <option value="electrical_fault">⚡ Electrical Fault</option>
+    </select>
+
+    <label class="field-label">Condition</label>
+    <select class="field-select" id="condSel">
+      <option value="">— Select symptom first —</option>
+    </select>
+
+    <button class="btn-diagnose" onclick="diagnose()">⚡ Diagnose Now</button>
+  </div>
+
+  <!-- PLACEHOLDER -->
+  <div class="placeholder-card" id="placeholder">
+    <div style="font-size:48px;opacity:.2;margin-bottom:12px">🔍</div>
+    <div style="font-size:14px;color:var(--muted);line-height:1.7">
+      Select a symptom and condition<br>then tap Diagnose Now
+    </div>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div class="result-card" id="resultCard">
+    <div id="resultInner"></div>
+    <div class="nearby-section" id="nearbySection"></div>
+  </div>
+</div>
+
+<script src="../js/nav.js"></script>
+<script>initNav('driver','diagnosis');</script>
+
+<script src="../js/auth.js"></script>
+<script src="../js/trust-score.js"></script>
+<script src="../js/network.js"></script>
+<script>
+requireAuth('driver');
+const user = getCurrentUser();
+
+// ══ DIAGNOSIS DATA ══
+const CONDITIONS = {
+  flat_tyre:       ['Slow air leak','Sudden puncture','Valve stem leak','Sidewall damage'],
+  engine_overheat: ['Coolant low','Radiator fan fault','Thermostat stuck','Water pump failure'],
+  battery_dead:    ["Won't start at all",'Clicking sound only','Dim lights','Alternator fault'],
+  brake_issue:     ['Spongy brake pedal','Grinding noise','Pulling to one side','Brake warning light'],
+  engine_noise:    ['Knocking sound','Ticking at idle','Rattling on acceleration','Squealing belt'],
+  fuel_issue:      ['Engine sputtering','Sudden power loss','Strong fuel smell',"Won't start"],
+  two_wheeler_fault:['Chain slipping','Kick start not working','Wobbling at speed','Engine not picking up'],
+  electrical_fault: ['Lights flickering','Horn not working','Dashboard warning lights','AC not cooling'],
+};
+
+const RULES = {
+  flat_tyre: {
+    'Slow air leak':   {sev:'LOW',score:6,solution:'Inflate tyre and check for nail/screw. Apply tyre sealant temporarily.',advice:'Try self-fix first before calling mechanic.',alts:[{name:'Sudden puncture',sev:'HIGH',score:3,sol:'Use spare tyre or puncture repair kit.'}]},
+    'Sudden puncture': {sev:'HIGH',score:3,solution:'Use spare tyre or puncture repair kit. Drive to nearest tyre shop.',advice:'Do not drive on flat tyre — risk of rim damage.',alts:[{name:'Sidewall damage',sev:'HIGH',score:2,sol:'Tyre replacement required.'}]},
+    'Valve stem leak': {sev:'LOW',score:5,solution:'Replace valve stem core. Available at any auto parts shop for ₹20.',advice:'Always use valve cap to prevent dust entry.',alts:[]},
+    'Sidewall damage': {sev:'HIGH',score:2,solution:'Tyre replacement required. Sidewall damage cannot be patched.',advice:'Tow vehicle if no spare available.',alts:[]},
+  },
+  engine_overheat: {
+    'Coolant low':         {sev:'HIGH',score:4,solution:'Stop engine immediately. Wait 20 min to cool. Add water or coolant.',advice:'Never open radiator cap when hot — steam causes burns.',alts:[{name:'Water pump failure',sev:'HIGH',score:2,sol:'Do not drive. Call mechanic for towing.'}]},
+    'Radiator fan fault':  {sev:'MEDIUM',score:4,solution:'Stop driving. Check fan fuse and relay. Replace if blown.',advice:'Drive only at highway speeds where airflow cools radiator naturally.',alts:[]},
+    'Thermostat stuck':    {sev:'MEDIUM',score:3,solution:'Remove and bypass thermostat temporarily to reach mechanic.',advice:'Permanent fix requires thermostat replacement.',alts:[]},
+    'Water pump failure':  {sev:'HIGH',score:2,solution:'Do not drive. Call mechanic for towing.',advice:'Driving with failed water pump destroys engine within minutes.',alts:[]},
+  },
+  battery_dead: {
+    "Won't start at all":  {sev:'MEDIUM',score:5,solution:'Jump start with jumper cables. Run engine 20 min to recharge.',advice:'Get battery load tested — may need full replacement.',alts:[{name:'Alternator fault',sev:'HIGH',score:2,sol:'Battery drains while driving. Get to mechanic immediately.'}]},
+    'Clicking sound only': {sev:'MEDIUM',score:5,solution:'Battery too weak to crank. Jump start vehicle.',advice:'Multiple clicks = dead battery. Single click = starter motor issue.',alts:[]},
+    'Dim lights':          {sev:'LOW',score:6,solution:'Battery low. Jump start and drive 30 min to recharge.',advice:'Check battery terminals for corrosion — clean with baking soda.',alts:[]},
+    'Alternator fault':    {sev:'HIGH',score:2,solution:'Battery drains while driving. Get to mechanic immediately.',advice:'Signs: battery warning light on, electronics failing while running.',alts:[]},
+  },
+  brake_issue: {
+    'Spongy brake pedal':  {sev:'HIGH',score:2,solution:'Do not drive. Likely brake fluid leak or air in lines. Call mechanic.',advice:'Brakes may fail completely. This is a safety emergency.',alts:[]},
+    'Grinding noise':      {sev:'HIGH',score:3,solution:'Brake pads fully worn. Replace immediately.',advice:'Grinding damages rotors. Delay means much higher repair cost.',alts:[]},
+    'Pulling to one side':  {sev:'MEDIUM',score:4,solution:'Check tyre pressure first. If equal, likely stuck caliper.',advice:'Drive slowly to brake shop. Avoid highway speeds.',alts:[]},
+    'Brake warning light': {sev:'MEDIUM',score:4,solution:'Check brake fluid level. Top up if low. Inspect pads at shop.',advice:'If ABS light also on, avoid hard braking.',alts:[]},
+  },
+  engine_noise: {
+    'Knocking sound':           {sev:'HIGH',score:2,solution:'Stop driving immediately. Knocking means severe engine damage.',advice:'Rod knock — driving further destroys engine completely.',alts:[]},
+    'Ticking at idle':          {sev:'LOW',score:5,solution:'Check engine oil level. Low oil causes ticking. Top up if low.',advice:'If ticking persists after top-up, get valve clearance checked.',alts:[{name:'Knocking sound',sev:'HIGH',score:2,sol:'Stop immediately — engine internal damage.'}]},
+    'Rattling on acceleration': {sev:'MEDIUM',score:4,solution:'Check heat shields and exhaust mounts for looseness.',advice:'Short term: tighten shields. Long term: mechanic inspection.',alts:[]},
+    'Squealing belt':           {sev:'MEDIUM',score:4,solution:'Apply belt dressing temporarily. Replace serpentine belt soon.',advice:'Snapped belt disables alternator, AC, and power steering instantly.',alts:[]},
+  },
+  fuel_issue: {
+    'Engine sputtering': {sev:'MEDIUM',score:4,solution:'Check fuel level. Likely dirty fuel filter. Refuel and replace filter.',advice:'Fill at reputable pumps — adulterated fuel clogs injectors.',alts:[]},
+    'Sudden power loss': {sev:'HIGH',score:3,solution:'Pull over safely. Check fuel level then fuel pump relay.',advice:'Could be clogged filter, bad injectors, or failing fuel pump.',alts:[]},
+    'Strong fuel smell': {sev:'HIGH',score:2,solution:'Stop engine immediately. Do not restart. Fuel leak is fire hazard.',advice:'Keep away from all flames. Call mechanic before restarting.',alts:[]},
+    "Won't start":       {sev:'MEDIUM',score:4,solution:'Check fuel. Prime pump (key ON, wait 3s, then crank). Check relay.',advice:'If fuel fine, may be ignition or starter — call mechanic.',alts:[]},
+  },
+  two_wheeler_fault: {
+    'Chain slipping':         {sev:'MEDIUM',score:4,solution:'Stop riding. Check chain tension and lubrication.',advice:'Riding with slipping chain risks sudden power loss.',alts:[]},
+    'Kick start not working': {sev:'LOW',score:5,solution:'Check fuel, choke, and spark plug condition.',advice:'Flooded engine — wait 5 min with choke off then retry.',alts:[]},
+    'Wobbling at speed':      {sev:'HIGH',score:3,solution:'Stop immediately. Check tyre pressure and wheel bearings.',advice:'High speed wobble can cause serious accident.',alts:[]},
+    'Engine not picking up':  {sev:'MEDIUM',score:4,solution:'Check air filter and fuel flow. Likely clogged filter.',advice:'Replace air filter every 6000km.',alts:[]},
+  },
+  electrical_fault: {
+    'Lights flickering':        {sev:'MEDIUM',score:4,solution:'Check battery terminals and alternator output.',advice:'Usually loose ground wire or weak alternator.',alts:[]},
+    'Horn not working':         {sev:'LOW',score:6,solution:'Check horn fuse first. Replacement costs ₹10.',advice:'If fuse keeps blowing, short circuit in wiring.',alts:[]},
+    'Dashboard warning lights': {sev:'MEDIUM',score:3,solution:'Note which lights are on. Check owner manual.',advice:'Do not ignore multiple warning lights simultaneously.',alts:[]},
+    'AC not cooling':           {sev:'LOW',score:5,solution:'Check AC refrigerant level and compressor belt.',advice:'Regas at any AC service centre — ₹500-1500.',alts:[]},
+  },
+};
+
+// ══ SERVICE TAG MAP ══
+// Maps symptom → service category (matches mechanic.services[] and charge.service)
+const SERVICE_MAP = {
+  flat_tyre:        'Tyre & Puncture',
+  engine_overheat:  'Engine & Oil',
+  battery_dead:     'Battery',
+  brake_issue:      'Brake & Clutch',
+  engine_noise:     'Engine & Oil',
+  fuel_issue:       'Fuel Delivery',
+  two_wheeler_fault:'Two-Wheeler Only',
+  electrical_fault: 'Electrical',
+};
+
+// Backward compat alias
+const SYM_TO_SERVICE = {
+  flat_tyre:'Tyre', engine_overheat:'Engine', battery_dead:'Battery',
+  brake_issue:'Brake', engine_noise:'Engine', fuel_issue:'Engine',
+  two_wheeler_fault:'Two-Wheeler', electrical_fault:'Electrical',
+};
+
+// ══ DEFAULT PRICE TABLE (fallback when no mechanic has charges) ══
+const DEFAULT_PRICES = {
+  'Tyre & Puncture': { min:50,  max:150  },
+  'Battery':         { min:150, max:400  },
+  'Engine & Oil':    { min:300, max:1500 },
+  'Brake & Clutch':  { min:500, max:2000 },
+  'Electrical':      { min:200, max:800  },
+  'Fuel Delivery':   { min:200, max:600  },
+  'Two-Wheeler Only':{ min:100, max:500  },
+};
+
+// ══ SERVICE EXPLANATIONS ══
+const SERVICE_EXPLAIN = {
+  'Tyre & Puncture': 'Covers puncture repair, tube replacement, tyre balancing, and valve stem fixes. Most roadside mechanics handle this.',
+  'Battery':         'Includes jump-start, terminal cleaning, battery load testing, and full battery replacement.',
+  'Engine & Oil':    'Covers oil changes, coolant top-up, thermostat repair, belt replacement, and general engine diagnostics.',
+  'Brake & Clutch':  'Includes brake pad replacement, fluid top-up, rotor resurfacing, and clutch cable adjustment.',
+  'Electrical':      'Covers alternator checks, fuse replacement, wiring repairs, dashboard diagnostics, and AC servicing.',
+  'Fuel Delivery':   'Emergency fuel delivery, fuel filter replacement, and fuel pump diagnostics.',
+  'Two-Wheeler Only':'Bike chain adjustment, kick-start repair, carburettor cleaning, and two-wheeler general service.',
+};
+
+/**
+ * Calculate estimated repair cost from nearby mechanics' charge data
+ * @param {string} serviceTag - e.g. 'Tyre & Puncture'
+ * @param {Array} nearbyMechanics - array of mechanic objects
+ * @returns {{ min:number, max:number, avg:number, count:number, fromDefault:boolean }}
+ */
+function calculateEstimatedCost(serviceTag, nearbyMechanics) {
+  const tag = (serviceTag || '').toLowerCase();
+  const matched = [];
+
+  nearbyMechanics.forEach(m => {
+    const charges = Array.isArray(m.charges) ? m.charges : [];
+    charges.forEach(c => {
+      if (c.service && c.service.toLowerCase().includes(tag.split(' ')[0])) {
+        matched.push(c);
+      }
+    });
+  });
+
+  if (matched.length > 0) {
+    const minPrice = Math.min(...matched.map(c => c.min));
+    const maxPrice = Math.max(...matched.map(c => c.max));
+    const avgPrice = Math.round(
+      matched.reduce((sum, c) => sum + (c.min + c.max) / 2, 0) / matched.length
+    );
+    return { min: minPrice, max: maxPrice, avg: avgPrice, count: matched.length, fromDefault: false };
+  }
+
+  // Fallback to default price table
+  const def = DEFAULT_PRICES[serviceTag] || { min:200, max:1000 };
+  return {
+    min: def.min, max: def.max,
+    avg: Math.round((def.min + def.max) / 2),
+    count: 0, fromDefault: true
+  };
+}
+
+/**
+ * Get confidence label and CSS class from score (1-6)
+ * @param {number} score
+ * @returns {{ label:string, cls:string, icon:string }}
+ */
+function getConfidenceLabel(score) {
+  if (score <= 2) return { label:'Low',    cls:'conf-low',  icon:'⚠️' };
+  if (score <= 4) return { label:'Medium', cls:'conf-med',  icon:'📊' };
+  return                  { label:'High',   cls:'conf-high', icon:'✅' };
+}
+
+function loadConditions() {
+  const sym = document.getElementById('symptomSel').value;
+  const sel = document.getElementById('condSel');
+  sel.innerHTML = '';
+  if (!sym) { sel.innerHTML = '<option>— Select symptom first —</option>'; return; }
+  sel.innerHTML = '<option value="">— Select condition —</option>';
+  (CONDITIONS[sym] || []).forEach(c => {
+    const o = document.createElement('option'); o.value = c; o.textContent = c;
+    sel.appendChild(o);
+  });
+}
+
+function diagnose() {
+  const sym  = document.getElementById('symptomSel').value;
+  const cond = document.getElementById('condSel').value;
+  if (!sym || !cond) { showToast('Please choose both a symptom and condition.','warning'); return; }
+
+  const rule = RULES[sym]?.[cond];
+  if (!rule) return;
+
+  const sevClass = {LOW:'badge-low',MEDIUM:'badge-med',HIGH:'badge-high'}[rule.sev];
+  const scoreW  = Math.round(rule.score / 6 * 100);
+  const symLabel = document.getElementById('symptomSel').selectedOptions[0].text;
+  const serviceTag = SERVICE_MAP[sym] || '';
+  const conf = getConfidenceLabel(rule.score);
+
+  // ── Get nearby mechanics for cost estimation ──
+  const allMechanics = getAllMechanics();
+  const cost = calculateEstimatedCost(serviceTag, allMechanics);
+
+  // ── Build cost card HTML ──
+  const costHtml = `
+    <div class="cost-card">
+      <div class="cost-label">💰 ESTIMATED REPAIR COST</div>
+      <div class="cost-range">₹${cost.min} – ₹${cost.max}</div>
+      <div class="cost-avg">avg <strong>₹${cost.avg}</strong></div>
+      <div class="cost-meta">
+        ${cost.fromDefault
+          ? '📋 Based on regional average prices'
+          : `Based on <strong>${cost.count}</strong> mechanic${cost.count>1?'s':''} near you`
+        }
+        <span class="cost-from-tag">${serviceTag}</span>
+      </div>
+    </div>`;
+
+  // ── Build service explanation HTML ──
+  const explainText = SERVICE_EXPLAIN[serviceTag] || '';
+  const explainHtml = explainText ? `
+    <div class="svc-explain">
+      <div class="svc-tag">🔧 ${serviceTag}</div>
+      <div>${explainText}</div>
+    </div>` : '';
+
+  // ── Build alt causes HTML ──
+  const altsHtml = rule.alts.length > 0 ? `
+    <div class="result-block">
+      <div class="rb-label">Other Possible Causes (${rule.alts.length})</div>
+      ${rule.alts.map((a,i)=>`
+        <div class="alt-item">
+          <div class="alt-name">${i+1}. ${a.name} <span class="badge ${({LOW:'badge-low',MEDIUM:'badge-med',HIGH:'badge-high'})[a.sev]}">${a.sev}</span></div>
+          <div class="alt-desc">${a.sol}</div>
+        </div>`).join('')}
+    </div>` : '';
+
+  // ── Render full result ──
+  document.getElementById('resultInner').innerHTML = `
+    <div class="result-header">— DIAGNOSIS RESULT —</div>
+
+    <!-- Problem Summary -->
+    <div class="result-row"><span class="rk">Symptom</span><span class="rv">${symLabel}</span></div>
+    <div class="result-row"><span class="rk">Condition</span><span class="rv">${cond}</span></div>
+    <div class="result-row">
+      <span class="rk">Severity</span>
+      <span class="badge ${sevClass}">${rule.sev}</span>
+    </div>
+    <div class="result-row">
+      <span class="rk">Confidence</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span class="score-wrap">
+          <div class="score-bar"><div class="score-fill" style="width:${scoreW}%"></div></div>
+          <span class="rv">${rule.score}/6</span>
+        </span>
+        <span class="conf-badge ${conf.cls}">${conf.icon} ${conf.label}</span>
+      </span>
+    </div>
+
+    <!-- Recommended Action -->
+    <div class="result-block" style="margin-top:14px">
+      <div class="rb-label">— Recommended Action —</div>
+      <div>${rule.solution}</div>
+    </div>
+    <div class="result-block">
+      <div class="rb-label">— Expert Advice —</div>
+      <div class="advice-line">${rule.advice}</div>
+    </div>
+
+    <!-- Estimated Repair Cost -->
+    ${costHtml}
+
+    <!-- Service Explanation -->
+    ${explainHtml}
+
+    <!-- Other Possible Causes -->
+    ${altsHtml}
+  `;
+
+  // Save to history (with cost data)
+  const entry = {
+    id: Date.now(), date: new Date().toLocaleDateString('en-IN'),
+    time: new Date().toLocaleTimeString('en-IN'), symptom: symLabel,
+    condition: cond, severity: rule.sev, score: rule.score + '/6',
+    solution: rule.solution, mechanicContacted: null,
+    estimatedCost: { min: cost.min, max: cost.max, avg: cost.avg },
+    serviceTag: serviceTag
+  };
+  const hist = JSON.parse(localStorage.getItem('bs_history') || '[]');
+  hist.unshift(entry);
+  localStorage.setItem('bs_history', JSON.stringify(hist.slice(0,100)));
+
+  // Show nearby mechanics
+  loadNearbyMechanics(sym);
+
+  document.getElementById('placeholder').style.display = 'none';
+  document.getElementById('resultCard').classList.add('show');
+  setTimeout(() => document.getElementById('resultCard').scrollIntoView({behavior:'smooth',block:'start'}), 100);
+}
+
+function loadNearbyMechanics(sym) {
+  const serviceTag = SYM_TO_SERVICE[sym] || '';
+  const sec = document.getElementById('nearbySection');
+
+  // Get GPS
+  function renderWith(lat, lng) {
+    const mechanics = getAllMechanics();
+    const matched = mechanics
+      .filter(m => {
+        const svcStr = (Array.isArray(m.services) ? m.services.join(' ') : (m.services || '')).toLowerCase();
+        return !serviceTag || svcStr.includes(serviceTag.toLowerCase());
+      })
+      .map(m => ({
+        ...m,
+        dist: haversineDistance(lat, lng, m.lat, m.lng),
+        score: calculateTrustScore(m),
+        isOpen: isMechanicOpen(m),
+      }))
+      .sort((a,b) => b.score - a.score)
+      .slice(0, 3);
+
+    if (matched.length === 0) {
+      sec.innerHTML = `
+        <div class="nearby-title">🔧 Nearby Mechanics</div>
+        <div style="text-align:center;padding:20px;background:var(--surface);border:1px solid var(--border);
+                    border-radius:12px;font-size:13px;color:var(--muted)">
+          No mechanics found for this fault type.<br>
+          <a href="../mechanic-register.html" style="color:var(--accent);font-weight:700">
+            Be the first to register! →
+          </a>
+        </div>`;
+      return;
+    }
+
+    sec.innerHTML = `<div class="nearby-title">🔧 Nearby Mechanics for this Fault</div>` +
+      matched.map((m, i) => {
+        const b = trustScoreBadge(m.score);
+        // Find relevant charge
+        const charges = Array.isArray(m.charges) ? m.charges : [];
+        const relevantCharge = charges.find(c =>
+          c.service && c.service.toLowerCase().includes(serviceTag.toLowerCase())
+        );
+        const chargeStr = relevantCharge
+          ? `₹${relevantCharge.min}–₹${relevantCharge.max}`
+          : 'Contact for price';
+
+        return `
+          <div class="mech-nearby-card" style="animation-delay:${i*0.08}s">
+            <div class="mn-top">
+              <div class="mn-av">🔧</div>
+              <div style="flex:1;min-width:0">
+                <div class="mn-name">${m.name}</div>
+                <div class="mn-meta">${m.garageType || 'Mechanic'} · ${m.city || ''}</div>
+              </div>
+              <div class="mn-badges">
+                <div class="mn-badge" style="background:${b.bg};color:${b.color};border:1px solid ${b.border}">
+                  ⭐${m.score}
+                </div>
+                <div class="mn-badge ${m.isOpen?'':'closed-b'}" 
+                     style="background:${m.isOpen?'rgba(16,185,129,.1)':'rgba(90,100,128,.1)'};
+                            color:${m.isOpen?'var(--green)':'var(--muted)'};
+                            border:1px solid ${m.isOpen?'rgba(16,185,129,.25)':'rgba(90,100,128,.25)'}">
+                  ${m.isOpen?'Open':'Closed'}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+              <span class="mn-charge">${chargeStr}</span>
+              <span style="font-size:11px;color:var(--muted)">${m.dist} km away</span>
+            </div>
+            <div class="mn-actions">
+              ${m.phone?`<a class="mn-btn btn-c" href="tel:${m.phone}">📞 Call</a>`:''}
+              <button class="mn-btn btn-m" onclick="window.location.href='map.html'">🗺️ On Map</button>
+            </div>
+          </div>`;
+      }).join('');
+  }
+
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      pos => renderWith(pos.coords.latitude, pos.coords.longitude),
+      ()  => { const cc = getCityCenter(user?.city || 'Mumbai'); renderWith(cc.lat, cc.lng); },
+      { timeout:5000 }
+    );
+  } else {
+    const cc = getCityCenter(user?.city || 'Mumbai'); renderWith(cc.lat, cc.lng);
+  }
+}
+</script>
+</body>
+</html>

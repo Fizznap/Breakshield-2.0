@@ -1,0 +1,22 @@
+[
+  {
+    "id": "H-001",
+    "name": "Platinum Hospital Vasai",
+    "type": "hospital",
+    "phone": "",
+    "address": "Vasai West, Vasai-Virar, Maharashtra",
+    "district": "palghar",
+    "lat": 19.3919,
+    "lng": 72.8397
+  },
+  {
+    "id": "H-002",
+    "name": "Sanjivani Hospital Vasai",
+    "type": "hospital",
+    "phone": "",
+    "address": "Vasai West, Vasai-Virar, Maharashtra",
+    "district": "palghar",
+    "lat": 19.3827,
+    "lng": 72.8343
+  }
+]

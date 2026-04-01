@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BreakShield — Mechanic Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+<style>
+:root {
+  --bg:      #07090e;
+  --surface: #0e1118;
+  --card:    #131720;
+  --card2:   #171c27;
+  --border:  #1e2535;
+  --border2: #252d40;
+  --accent:  #f59e0b;
+  --blue:    #3b82f6;
+  --green:   #10b981;
+  --red:     #ef4444;
+  --text:    #dde3f0;
+  --muted:   #5a6480;
+  --subtle:  #8e9ab8;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+}
+
+/* noise texture overlay */
+body::after {
+  content:'';
+  position:fixed;inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.5;
+}
+
+/* diagonal grid */
+body::before {
+  content:'';
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(245,158,11,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245,158,11,.018) 1px, transparent 1px);
+  background-size:52px 52px;
+  pointer-events:none;
+}
+
+/* ── AMBIENT GLOWS ── */
+.glow-tl {
+  position:fixed;top:-180px;left:-180px;
+  width:500px;height:500px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,.07) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+  animation:breathe 7s ease-in-out infinite;
+}
+.glow-br {
+  position:fixed;bottom:-120px;right:-120px;
+  width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(59,130,246,.06) 0%,transparent 65%);
+  pointer-events:none;z-index:0;
+  animation:breathe 9s ease-in-out infinite reverse;
+}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+
+/* ── NAV ── */
+nav {
+  position:sticky;top:0;z-index:100;
+  height:58px;padding:0 28px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(7,9,14,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo {
+  font-family:'Syne',sans-serif;
+  font-size:17px;font-weight:900;letter-spacing:.07em;
+  color:var(--accent);
+  display:flex;align-items:center;gap:9px;
+}
+.pulse-dot {
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+  animation:pulseDot 2s ease-in-out infinite;
+}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+.nav-back {
+  display:flex;align-items:center;gap:7px;
+  font-size:13px;font-weight:600;color:var(--muted);
+  cursor:pointer;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;
+  transition:all .2s;text-decoration:none;
+}
+.nav-back:hover{color:var(--text);border-color:var(--border2);}
+
+/* ── PAGE WRAPPER ── */
+.page {
+  position:relative;z-index:1;
+  max-width:760px;margin:0 auto;
+  padding:48px 24px 80px;
+}
+
+/* ── HEADER ── */
+.page-eyebrow {
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 14px;border-radius:999px;
+  border:1px solid rgba(245,158,11,.25);
+  background:rgba(245,158,11,.07);
+  font-size:10px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--accent);
+  margin-bottom:20px;
+  animation:fadeUp .5s ease both;
+}
+.page-title {
+  font-family:'Syne',sans-serif;
+  font-size:clamp(28px,5vw,42px);
+  font-weight:900;line-height:1.05;
+  margin-bottom:12px;
+  animation:fadeUp .5s ease .08s both;
+}
+.page-title span{color:var(--accent);}
+.page-sub {
+  font-size:15px;color:var(--subtle);line-height:1.7;
+  margin-bottom:40px;max-width:520px;
+  animation:fadeUp .5s ease .16s both;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── PROGRESS STEPS ── */
+.prog-steps {
+  display:flex;align-items:center;
+  margin-bottom:36px;
+  animation:fadeUp .5s ease .22s both;
+}
+.prog-step {
+  display:flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:600;color:var(--muted);
+  transition:color .3s;
+}
+.prog-step.active{color:var(--accent);}
+.prog-step.done{color:var(--green);}
+.prog-num {
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;
+  border:2px solid var(--border);background:var(--surface);
+  transition:all .3s;
+}
+.prog-step.active .prog-num{border-color:var(--accent);color:var(--accent);background:rgba(245,158,11,.1);}
+.prog-step.done  .prog-num{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.1);}
+.prog-line{flex:1;height:1px;background:var(--border);margin:0 10px;transition:background .3s;}
+.prog-line.done{background:var(--green);}
+
+/* ── FORM SECTIONS ── */
+.form-section {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:28px;
+  margin-bottom:16px;
+  animation:fadeUp .5s ease both;
+}
+.form-section:nth-child(1){animation-delay:.1s}
+.form-section:nth-child(2){animation-delay:.18s}
+.form-section:nth-child(3){animation-delay:.26s}
+.form-section:nth-child(4){animation-delay:.34s}
+
+.fsec-header {
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:24px;padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.fsec-icon {
+  width:38px;height:38px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;flex-shrink:0;
+}
+.fsec-icon.amber{background:rgba(245,158,11,.12);}
+.fsec-icon.blue {background:rgba(59,130,246,.12);}
+.fsec-icon.green{background:rgba(16,185,129,.12);}
+.fsec-icon.red  {background:rgba(239,68,68,.12);}
+.fsec-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;}
+.fsec-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* ── FIELD GROUPS ── */
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:520px){.field-row{grid-template-columns:1fr;}}
+.field-row.triple{grid-template-columns:1fr 1fr 1fr;}
+@media(max-width:600px){.field-row.triple{grid-template-columns:1fr 1fr;}}
+
+.field{margin-bottom:16px;}
+.field:last-child{margin-bottom:0;}
+
+.field-label {
+  display:flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:8px;
+}
+.field-label .req{color:var(--accent);font-size:13px;line-height:1;}
+
+.field-input, .field-select, .field-textarea {
+  width:100%;padding:12px 16px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  color:var(--text);
+  font-family:'Outfit',sans-serif;font-size:14px;
+  outline:none;transition:border-color .2s, box-shadow .2s;
+}
+.field-input:focus,
+.field-select:focus,
+.field-textarea:focus {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(245,158,11,.1);
+}
+.field-input::placeholder,
+.field-textarea::placeholder{color:var(--muted);}
+.field-select{
+  appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a6480' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+  padding-right:40px;
+}
+.field-select option{background:var(--surface);}
+.field-textarea{resize:vertical;min-height:90px;line-height:1.6;}
+
+/* phone field with prefix */
+.phone-wrap{display:flex;gap:0;}
+.phone-prefix {
+  padding:12px 14px;
+  background:var(--card2);
+  border:1px solid var(--border);
+  border-right:none;border-radius:10px 0 0 10px;
+  font-size:14px;font-weight:600;color:var(--subtle);
+  white-space:nowrap;display:flex;align-items:center;
+}
+.phone-wrap .field-input{border-radius:0 10px 10px 0;}
+
+/* field hint */
+.field-hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;}
+.field-error{font-size:11px;color:var(--red);margin-top:6px;display:none;}
+.field-input.error,.field-select.error,.field-textarea.error{border-color:var(--red);}
+
+/* ── SPECIALIZATIONS CHIPS ── */
+.chips-wrap{display:flex;flex-wrap:wrap;gap:8px;}
+.chip {
+  padding:7px 14px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface);
+  font-size:12px;font-weight:600;color:var(--subtle);
+  cursor:pointer;transition:all .18s;user-select:none;
+}
+.chip:hover{border-color:rgba(245,158,11,.4);color:var(--text);}
+.chip.selected{
+  background:rgba(245,158,11,.1);
+  border-color:rgba(245,158,11,.5);
+  color:var(--accent);
+}
+
+/* ── CHARGES TABLE ── */
+.charges-grid{display:flex;flex-direction:column;gap:10px;}
+.charge-row {
+  display:grid;grid-template-columns:1fr 100px 100px 36px;gap:10px;align-items:center;
+  animation:fadeUp .3s ease both;
+}
+.charge-row-head{
+  grid-template-columns:1fr 100px 100px 36px;
+  font-size:10px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--muted);
+  padding:0 4px;margin-bottom:4px;
+}
+.btn-del {
+  width:36px;height:36px;border-radius:8px;
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);
+  color:var(--red);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.btn-del:hover{background:rgba(239,68,68,.18);}
+.btn-add-charge {
+  display:flex;align-items:center;gap:8px;
+  padding:10px 16px;border-radius:10px;
+  border:1px dashed var(--border2);background:transparent;
+  color:var(--muted);font-family:'Outfit',sans-serif;
+  font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .2s;margin-top:4px;
+  width:100%;justify-content:center;
+}
+.btn-add-charge:hover{border-color:rgba(245,158,11,.4);color:var(--accent);background:rgba(245,158,11,.04);}
+
+/* ── AVAILABILITY TOGGLE ── */
+.avail-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+.day-toggle {
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:10px 4px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;transition:all .18s;
+}
+.day-toggle.on{
+  background:rgba(16,185,129,.08);
+  border-color:rgba(16,185,129,.35);
+}
+.day-short{font-size:11px;font-weight:700;color:var(--muted);}
+.day-toggle.on .day-short{color:var(--green);}
+.day-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border);transition:background .2s;
+}
+.day-toggle.on .day-dot{background:var(--green);}
+
+/* time row */
+.time-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:16px;}
+.time-sep{font-size:13px;color:var(--muted);font-weight:600;text-align:center;}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone {
+  border:2px dashed var(--border2);border-radius:12px;
+  padding:28px;text-align:center;cursor:pointer;
+  transition:all .2s;background:var(--surface);
+  position:relative;overflow:hidden;
+}
+.upload-zone:hover{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.03);}
+.upload-zone.dragover{border-color:var(--accent);background:rgba(245,158,11,.06);}
+.upload-icon{font-size:28px;margin-bottom:10px;opacity:.6;}
+.upload-text{font-size:13px;color:var(--muted);line-height:1.6;}
+.upload-text span{color:var(--accent);font-weight:600;}
+.upload-input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.upload-preview{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;
+}
+.preview-thumb{
+  width:72px;height:72px;border-radius:8px;
+  object-fit:cover;border:1px solid var(--border);
+}
+
+/* ── SUBMIT AREA ── */
+.submit-area{
+  display:flex;flex-direction:column;gap:12px;
+  margin-top:24px;
+  animation:fadeUp .5s ease .4s both;
+}
+.btn-submit {
+  width:100%;padding:16px;
+  background:var(--accent);color:#07090e;
+  border:none;border-radius:12px;cursor:pointer;
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:900;
+  letter-spacing:.02em;
+  box-shadow:0 0 32px rgba(245,158,11,.2);
+  transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.btn-submit:hover{background:#fbbf24;transform:translateY(-2px);box-shadow:0 0 48px rgba(245,158,11,.35);}
+.btn-submit:active{transform:translateY(0);}
+.btn-draft {
+  width:100%;padding:13px;
+  background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:12px;cursor:pointer;
+  font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;
+  transition:all .2s;
+}
+.btn-draft:hover{border-color:var(--border2);color:var(--subtle);}
+
+.terms-note {
+  font-size:11px;color:var(--muted);text-align:center;line-height:1.6;
+}
+.terms-note a{color:var(--accent);text-decoration:none;}
+
+/* ── SUCCESS SCREEN ── */
+.success-screen {
+  display:none;text-align:center;padding:60px 24px;
+  animation:fadeUp .5s ease;
+}
+.success-screen.show{display:block;}
+.success-ring {
+  width:96px;height:96px;border-radius:50%;margin:0 auto 28px;
+  background:rgba(16,185,129,.1);border:2px solid var(--green);
+  display:flex;align-items:center;justify-content:center;
+  font-size:42px;
+  animation:popRing .6s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes popRing{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.success-title{
+  font-family:'Syne',sans-serif;font-size:30px;font-weight:900;
+  margin-bottom:12px;
+}
+.success-title span{color:var(--green);}
+.success-sub{font-size:15px;color:var(--subtle);line-height:1.7;max-width:440px;margin:0 auto 36px;}
+.success-details {
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  max-width:440px;margin:0 auto 36px;text-align:left;
+}
+.sdet {
+  padding:14px;border-radius:12px;
+  background:var(--card);border:1px solid var(--border);
+}
+.sdet-key{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.sdet-val{font-size:14px;font-weight:600;}
+.btn-go {
+  padding:14px 32px;
+  background:var(--green);color:#07090e;
+  border:none;border-radius:12px;cursor:pointer;
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:900;
+  box-shadow:0 0 24px rgba(16,185,129,.25);
+  transition:all .2s;
+}
+.btn-go:hover{background:#34d399;transform:translateY(-1px);}
+</style>
+</head>
+<body>
+<div class="glow-tl"></div>
+<div class="glow-br"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><div class="pulse-dot"></div>BreakShield</div>
+  <a href="breakshield.html" class="nav-back">← Back to App</a>
+</nav>
+
+<!-- MAIN FORM PAGE -->
+<div class="page" id="formPage">
+
+  <div class="page-eyebrow">🔧 Module 3 — Mechanic / Garage Registration</div>
+  <h1 class="page-title">Register your<br><span>garage.</span></h1>
+  <p class="page-sub">List your workshop on BreakShield so stranded drivers can find you instantly — even offline.</p>
+
+  <!-- PROGRESS -->
+  <div class="prog-steps">
+    <div class="prog-step active" id="ps1"><div class="prog-num">1</div><span>Basic Info</span></div>
+    <div class="prog-line" id="pl1"></div>
+    <div class="prog-step" id="ps2"><div class="prog-num">2</div><span>Services</span></div>
+    <div class="prog-line" id="pl2"></div>
+    <div class="prog-step" id="ps3"><div class="prog-num">3</div><span>Charges</span></div>
+    <div class="prog-line" id="pl3"></div>
+    <div class="prog-step" id="ps4"><div class="prog-num">4</div><span>Hours</span></div>
+  </div>
+
+  <!-- ① BASIC INFO -->
+  <div class="form-section">
+    <div class="fsec-header">
+      <div class="fsec-icon amber">🏪</div>
+      <div>
+        <div class="fsec-title">Basic Information</div>
+        <div class="fsec-sub">Your garage identity on the map</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Garage / Workshop Name <span class="req">*</span></div>
+      <input type="text" class="field-input" id="garageName" placeholder="e.g. Rajesh Auto Works" oninput="liveUpdate()"/>
+      <div class="field-error" id="err-garageName">Please enter your garage name.</div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <div class="field-label">Owner Name <span class="req">*</span></div>
+        <input type="text" class="field-input" id="ownerName" placeholder="Full name"/>
+      </div>
+      <div class="field">
+        <div class="field-label">Phone Number <span class="req">*</span></div>
+        <div class="phone-wrap">
+          <div class="phone-prefix">🇮🇳 +91</div>
+          <input type="tel" class="field-input" id="phone" placeholder="98201 XXXXX" maxlength="10"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Full Address <span class="req">*</span></div>
+      <input type="text" class="field-input" id="address" placeholder="Shop no, Street, Locality"/>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <div class="field-label">City <span class="req">*</span></div>
+        <select class="field-select" id="city">
+          <option value="">Select city</option>
+          <option>Mumbai</option><option>Pune</option><option>Nagpur</option>
+          <option>Delhi</option><option>Bengaluru</option><option>Hyderabad</option>
+          <option>Chennai</option><option>Kolkata</option><option>Ahmedabad</option>
+          <option>Jaipur</option><option>Lucknow</option><option>Surat</option>
+          <option>Kochi</option><option>Indore</option><option>Bhopal</option>
+          <option>Chandigarh</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="field-label">Garage Type <span class="req">*</span></div>
+        <select class="field-select" id="garageType">
+          <option value="">Select type</option>
+          <option>Roadside Mechanic</option>
+          <option>Full-Service Workshop</option>
+          <option>Tyre Shop</option>
+          <option>Battery & Electrical</option>
+          <option>Two-Wheeler Specialist</option>
+          <option>Multi-brand Service Centre</option>
+          <option>Towing Service</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Short Description</div>
+      <textarea class="field-textarea" id="description" placeholder="Tell drivers what makes your garage reliable — e.g. 20+ years experience, 24/7 emergency service, AC repair specialist…"></textarea>
+      <div class="field-hint">Max 200 characters. Shown on the map popup.</div>
+    </div>
+  </div>
+
+  <!-- ② SPECIALIZATIONS -->
+  <div class="form-section">
+    <div class="fsec-header">
+      <div class="fsec-icon blue">⚙️</div>
+      <div>
+        <div class="fsec-title">Services & Specializations</div>
+        <div class="fsec-sub">Select all services you offer</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Vehicle Types Served <span class="req">*</span></div>
+      <div class="chips-wrap" id="vehicleChips">
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🚗 Car</div>
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🏍️ Motorcycle</div>
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🛵 Scooter</div>
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🚐 Van / SUV</div>
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🚚 Truck</div>
+        <div class="chip" onclick="toggleChip(this,'vehicle')">🛺 Auto-Rickshaw</div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:20px;">
+      <div class="field-label">Service Specializations <span class="req">*</span></div>
+      <div class="chips-wrap" id="serviceChips">
+        <div class="chip" onclick="toggleChip(this,'service')">🔧 General Repair</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🛞 Tyre & Puncture</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🔋 Battery</div>
+        <div class="chip" onclick="toggleChip(this,'service')">⚡ Electrical</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🛢️ Engine & Oil</div>
+        <div class="chip" onclick="toggleChip(this,'service')">❄️ AC Repair</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🔩 Brake & Clutch</div>
+        <div class="chip" onclick="toggleChip(this,'service')">💨 AC & Radiator</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🚗 Denting & Painting</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🪛 Two-Wheeler Only</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🚨 24/7 Emergency</div>
+        <div class="chip" onclick="toggleChip(this,'service')">🚛 Towing Available</div>
+      </div>
+    </div>
+
+    <div class="field-row" style="margin-top:20px;">
+      <div class="field">
+        <div class="field-label">Years in Business</div>
+        <input type="number" class="field-input" id="yearsExp" placeholder="e.g. 8" min="0" max="80"/>
+      </div>
+      <div class="field">
+        <div class="field-label">Number of Mechanics on Staff</div>
+        <input type="number" class="field-input" id="staffCount" placeholder="e.g. 3" min="1"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ CHARGES -->
+  <div class="form-section">
+    <div class="fsec-header">
+      <div class="fsec-icon green">💰</div>
+      <div>
+        <div class="fsec-title">Service Charges</div>
+        <div class="fsec-sub">Approximate price range helps users choose</div>
+      </div>
+    </div>
+
+    <div class="charges-grid" id="chargesGrid">
+      <div class="charge-row charge-row-head">
+        <span>Service</span>
+        <span>Min (₹)</span>
+        <span>Max (₹)</span>
+        <span></span>
+      </div>
+      <!-- rows added by JS -->
+    </div>
+    <button class="btn-add-charge" onclick="addChargeRow()">＋ Add Service Charge</button>
+    <div class="field-hint" style="margin-top:10px;">These charges appear in the AI diagnosis result when users get a nearby mechanic suggestion.</div>
+  </div>
+
+  <!-- ④ AVAILABILITY -->
+  <div class="form-section">
+    <div class="fsec-header">
+      <div class="fsec-icon red">🕐</div>
+      <div>
+        <div class="fsec-title">Working Hours & Availability</div>
+        <div class="fsec-sub">Let drivers know when you're open</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Working Days <span class="req">*</span></div>
+      <div class="avail-grid" id="daysGrid">
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Mon</span><div class="day-dot"></div></div>
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Tue</span><div class="day-dot"></div></div>
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Wed</span><div class="day-dot"></div></div>
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Thu</span><div class="day-dot"></div></div>
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Fri</span><div class="day-dot"></div></div>
+        <div class="day-toggle on" onclick="toggleDay(this)"><span class="day-short">Sat</span><div class="day-dot"></div></div>
+        <div class="day-toggle"  onclick="toggleDay(this)"><span class="day-short">Sun</span><div class="day-dot"></div></div>
+      </div>
+    </div>
+
+    <div class="time-row" style="margin-top:20px;">
+      <div class="field" style="margin:0">
+        <div class="field-label">Opening Time</div>
+        <input type="time" class="field-input" id="openTime" value="08:00"/>
+      </div>
+      <div class="time-sep">→</div>
+      <div class="field" style="margin:0">
+        <div class="field-label">Closing Time</div>
+        <input type="time" class="field-input" id="closeTime" value="20:00"/>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:20px;">
+      <div class="field-label">Emergency Availability</div>
+      <div class="chips-wrap">
+        <div class="chip" id="chip247" onclick="toggle247(this)">🚨 24/7 Emergency Calls</div>
+        <div class="chip selected" id="chipCallFirst" onclick="toggleCallFirst(this)">📞 Call Before Visiting</div>
+        <div class="chip" id="chipWalkIn" onclick="toggleWalkIn(this)">🚶 Walk-ins Welcome</div>
+      </div>
+    </div>
+
+    <!-- PHOTO UPLOAD -->
+    <div class="field" style="margin-top:20px;">
+      <div class="field-label">Garage Photos (optional)</div>
+      <div class="upload-zone" id="uploadZone"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="handleDrop(event)">
+        <div class="upload-icon">📷</div>
+        <div class="upload-text">Drag photos here or <span>browse files</span><br>JPG, PNG · Max 5 photos · 5MB each</div>
+        <input type="file" class="upload-input" accept="image/*" multiple onchange="handleFiles(this.files)"/>
+      </div>
+      <div class="upload-preview" id="uploadPreview"></div>
+    </div>
+  </div>
+
+  <!-- SUBMIT -->
+  <div class="submit-area">
+    <button class="btn-submit" onclick="submitForm()">
+      <span>✅</span> Register My Garage
+    </button>
+    <button class="btn-draft" onclick="saveDraft()">💾 Save as Draft</button>
+    <div class="terms-note">
+      By registering, you agree to BreakShield's <a href="#">Terms of Service</a> and confirm your information is accurate.
+      Your garage will appear on the offline map within 24 hours of verification.
+    </div>
+  </div>
+
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="page success-screen" id="successScreen">
+  <div class="success-ring">✅</div>
+  <h2 class="success-title">You're on the<br><span>map!</span></h2>
+  <p class="success-sub" id="successSub">Your garage has been registered. Drivers in your area will now find you when they break down nearby.</p>
+
+  <div class="success-details" id="successDetails"></div>
+
+  <button class="btn-go" onclick="window.location.href='breakshield.html'">
+    Open BreakShield Map →
+  </button>
+</div>
+
+<script>
+// ── CHIPS ──
+function toggleChip(el, group) { el.classList.toggle('selected'); updateProgress(); }
+function toggleDay(el) { el.classList.toggle('on'); }
+function toggle247(el) { el.classList.toggle('selected'); }
+function toggleCallFirst(el) { el.classList.toggle('selected'); }
+function toggleWalkIn(el) { el.classList.toggle('selected'); }
+
+// ── PROGRESS INDICATOR ──
+function updateProgress() {
+  const sections = [
+    () => document.getElementById('garageName').value && document.getElementById('ownerName').value && document.getElementById('phone').value && document.getElementById('city').value,
+    () => document.querySelectorAll('#serviceChips .chip.selected').length > 0,
+    () => document.querySelectorAll('.charge-row:not(.charge-row-head)').length > 0,
+    () => true,
+  ];
+  sections.forEach((check, i) => {
+    const ps = document.getElementById('ps' + (i+1));
+    const pl = document.getElementById('pl' + i);
+    if(check()) {
+      ps.classList.remove('active'); ps.classList.add('done');
+      ps.querySelector('.prog-num').textContent = '✓';
+      if(pl) pl.classList.add('done');
+    } else {
+      ps.classList.remove('done');
+      if(!ps.classList.contains('active')) ps.classList.add('active');
+      ps.querySelector('.prog-num').textContent = i+1;
+      if(pl) pl.classList.remove('done');
+    }
+  });
+}
+function liveUpdate() { updateProgress(); }
+
+// ── CHARGE ROWS ──
+const DEFAULT_CHARGES = [
+  { service:"Puncture Repair", min:100, max:250 },
+  { service:"Battery Jump Start", min:200, max:400 },
+  { service:"Tyre Replacement (Labour)", min:150, max:300 },
+];
+let chargeId = 0;
+
+function addChargeRow(service='', min='', max='') {
+  chargeId++;
+  const grid = document.getElementById('chargesGrid');
+  const row = document.createElement('div');
+  row.className = 'charge-row'; row.id = 'cr-' + chargeId;
+  row.innerHTML = `
+    <input type="text" class="field-input" placeholder="Service name" value="${service}" style="font-size:13px;padding:10px 12px;"/>
+    <input type="number" class="field-input" placeholder="₹ Min" value="${min}" min="0" style="font-size:13px;padding:10px 12px;"/>
+    <input type="number" class="field-input" placeholder="₹ Max" value="${max}" min="0" style="font-size:13px;padding:10px 12px;"/>
+    <button class="btn-del" onclick="delCharge('cr-${chargeId}')">✕</button>
+  `;
+  grid.appendChild(row);
+  updateProgress();
+}
+function delCharge(id) { document.getElementById(id)?.remove(); }
+
+// Pre-populate default charges
+DEFAULT_CHARGES.forEach(c => addChargeRow(c.service, c.min, c.max));
+
+// ── PHOTO UPLOAD ──
+function handleFiles(files) {
+  Array.from(files).slice(0,5).forEach(f => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.className = 'preview-thumb';
+      document.getElementById('uploadPreview').appendChild(img);
+    };
+    reader.readAsDataURL(f);
+  });
+  document.getElementById('uploadZone').classList.remove('dragover');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+}
+
+// ── VALIDATION ──
+function validate() {
+  let ok = true;
+  const required = ['garageName','ownerName','phone','address','city','garageType'];
+  required.forEach(id => {
+    const el = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    if(!el.value.trim()) {
+      el.classList.add('error');
+      if(err) err.style.display = 'block';
+      ok = false;
+    } else {
+      el.classList.remove('error');
+      if(err) err.style.display = 'none';
+    }
+  });
+  if(document.querySelectorAll('#serviceChips .chip.selected').length === 0) {
+    ok = false; alert('Please select at least one specialization.');
+  }
+  return ok;
+}
+
+// ── SUBMIT ──
+function submitForm() {
+  if(!validate()) return;
+
+  const name  = document.getElementById('garageName').value;
+  const owner = document.getElementById('ownerName').value;
+  const city  = document.getElementById('city').value;
+  const type  = document.getElementById('garageType').value;
+  const phone = '+91 ' + document.getElementById('phone').value;
+  const open  = document.getElementById('openTime').value;
+  const close = document.getElementById('closeTime').value;
+
+  const services = [...document.querySelectorAll('#serviceChips .chip.selected')]
+    .map(c => c.textContent.trim()).join(', ');
+
+  // Save to localStorage as demo of offline storage
+  const mechData = { name, owner, city, type, phone, services, open, close,
+    address: document.getElementById('address').value,
+    registeredAt: new Date().toISOString(),
+    id: 'M-' + Date.now().toString(36).toUpperCase()
+  };
+  try { localStorage.setItem('breakshield_mechanic_' + mechData.id, JSON.stringify(mechData)); } catch(e){}
+
+  // Show success
+  document.getElementById('formPage').style.display = 'none';
+  const ss = document.getElementById('successScreen');
+  ss.classList.add('show');
+  document.getElementById('successSub').textContent =
+    `${name} has been registered in ${city}. Drivers nearby will find you on the BreakShield map when they break down.`;
+  document.getElementById('successDetails').innerHTML = `
+    <div class="sdet"><div class="sdet-key">Garage</div><div class="sdet-val">${name}</div></div>
+    <div class="sdet"><div class="sdet-key">Owner</div><div class="sdet-val">${owner}</div></div>
+    <div class="sdet"><div class="sdet-key">City</div><div class="sdet-val">${city}</div></div>
+    <div class="sdet"><div class="sdet-key">Hours</div><div class="sdet-val">${open} – ${close}</div></div>
+    <div class="sdet"><div class="sdet-key">Phone</div><div class="sdet-val">${phone}</div></div>
+    <div class="sdet"><div class="sdet-key">ID</div><div class="sdet-val" style="font-size:12px;color:var(--accent)">${mechData.id}</div></div>
+  `;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ── DRAFT ──
+function saveDraft() {
+  const draft = {
+    garageName: document.getElementById('garageName').value,
+    ownerName:  document.getElementById('ownerName').value,
+    city:       document.getElementById('city').value,
+  };
+  try { localStorage.setItem('breakshield_draft', JSON.stringify(draft)); } catch(e){}
+  const btn = document.querySelector('.btn-draft');
+  btn.textContent = '✅ Draft saved!';
+  setTimeout(() => btn.textContent = '💾 Save as Draft', 2000);
+}
+
+// Load draft if exists
+try {
+  const d = JSON.parse(localStorage.getItem('breakshield_draft') || '{}');
+  if(d.garageName) document.getElementById('garageName').value = d.garageName;
+  if(d.ownerName)  document.getElementById('ownerName').value  = d.ownerName;
+  if(d.city) {
+    const sel = document.getElementById('city');
+    [...sel.options].forEach(o => { if(o.value === d.city) o.selected = true; });
+  }
+} catch(e){}
+
+updateProgress();
+</script>
+</body>
+</html>

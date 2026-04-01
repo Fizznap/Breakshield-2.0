@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BreakShield — Download Your Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@700;800;900&display=swap" rel="stylesheet"/>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./service-worker.js')
+    .then(reg => {
+      // Force update check
+      reg.update();
+      console.log('SW registered');
+    })
+    .catch(err => console.log('SW failed:', err));
+}
+</script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --card: #161a22;
+    --border: #1f2430;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --subtle: #9ca3af;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated grid bg */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(245,158,11,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,158,11,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow {
+    position: fixed;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,158,11,0.06) 0%, transparent 70%);
+    top: -200px; left: -200px;
+    pointer-events: none; z-index: 0;
+    animation: glowPulse 6s ease-in-out infinite;
+  }
+  .glow2 {
+    position: fixed;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 70%);
+    bottom: -100px; right: -100px;
+    pointer-events: none; z-index: 0;
+    animation: glowPulse 8s ease-in-out infinite reverse;
+  }
+  @keyframes glowPulse { 0%,100%{opacity:.6;transform:scale(1)} 50%{opacity:1;transform:scale(1.1)} }
+
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+  }
+
+  /* STEP INDICATOR */
+  .steps {
+    display: flex; align-items: center; gap: 0;
+    margin-bottom: 48px;
+  }
+  .step {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+    transition: color 0.3s;
+  }
+  .step.active { color: var(--accent); }
+  .step.done { color: var(--accent3); }
+  .step-dot {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    background: var(--surface);
+    transition: all 0.3s;
+  }
+  .step.active .step-dot { border-color: var(--accent); color: var(--accent); background: rgba(245,158,11,0.1); }
+  .step.done .step-dot { border-color: var(--accent3); color: var(--accent3); background: rgba(16,185,129,0.1); }
+  .step-line {
+    flex: 1; height: 1px;
+    background: var(--border);
+    margin: 0 8px;
+    transition: background 0.3s;
+  }
+  .step-line.done { background: var(--accent3); }
+
+  /* HEADER */
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 800;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 48px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* PAGES */
+  .page { display: none; animation: fadeUp 0.4s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+
+  /* PAGE 1 — WELCOME */
+  .welcome-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 38px; font-weight: 800;
+    line-height: 1.1; margin-bottom: 16px;
+  }
+  .welcome-title span { color: var(--accent); }
+  .welcome-sub {
+    font-size: 15px; color: var(--subtle);
+    line-height: 1.7; margin-bottom: 40px;
+  }
+  .features {
+    display: flex; flex-direction: column; gap: 12px;
+    margin-bottom: 48px;
+  }
+  .feature {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 16px; border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    animation: fadeUp 0.5s ease both;
+  }
+  .feature:nth-child(1){animation-delay:.1s}
+  .feature:nth-child(2){animation-delay:.2s}
+  .feature:nth-child(3){animation-delay:.3s}
+  .feat-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .feat-icon.amber { background: rgba(245,158,11,0.12); }
+  .feat-icon.blue  { background: rgba(59,130,246,0.12); }
+  .feat-icon.green { background: rgba(16,185,129,0.12); }
+  .feat-label { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .feat-desc  { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* PAGE 2 — CITY SELECTOR */
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px; font-weight: 800; margin-bottom: 8px;
+  }
+  .page-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+
+  .search-box {
+    position: relative; margin-bottom: 20px;
+  }
+  .search-box input {
+    width: 100%; padding: 14px 14px 14px 44px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Space Grotesk', sans-serif; font-size: 14px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    font-size: 16px; color: var(--muted);
+  }
+
+  .state-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    margin: 16px 0 10px;
+  }
+
+  .city-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 28px;
+    max-height: 340px; overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .city-card {
+    padding: 14px; border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--card); cursor: pointer;
+    transition: all 0.2s; position: relative;
+    overflow: hidden;
+  }
+  .city-card:hover { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.04); }
+  .city-card.selected {
+    border-color: var(--accent);
+    background: rgba(245,158,11,0.08);
+  }
+  .city-card.selected::after {
+    content: '✓';
+    position: absolute; top: 8px; right: 10px;
+    font-size: 12px; color: var(--accent); font-weight: 700;
+  }
+  .city-card.disabled { opacity: 0.5; cursor: not-allowed; }
+  .city-card.disabled:hover { border-color: var(--border); background: var(--card); }
+  .city-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .city-meta { font-size: 11px; color: var(--muted); }
+  .city-size {
+    display: inline-block; margin-top: 8px;
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; background: var(--surface);
+    color: var(--subtle); border: 1px solid var(--border);
+  }
+  .city-size.sm { color: var(--accent3); border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.08); }
+  .city-size.md { color: var(--accent); border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.08); }
+  .city-size.lg { color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.08); }
+
+  .selection-summary {
+    padding: 14px 16px; border-radius: 12px;
+    background: rgba(245,158,11,0.07);
+    border: 1px solid rgba(245,158,11,0.2);
+    font-size: 13px; color: var(--accent);
+    display: none; margin-bottom: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+  .selection-summary.show { display: block; }
+  .selection-summary strong { font-weight: 700; }
+
+  /* PAGE 3 — DOWNLOADING */
+  .dl-city {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px; font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .dl-city span { color: var(--accent); }
+  .dl-meta { font-size: 13px; color: var(--muted); margin-bottom: 36px; }
+
+  .map-preview {
+    height: 180px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    margin-bottom: 28px; overflow: hidden;
+    position: relative;
+  }
+  .map-grid {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: repeat(8,1fr); grid-template-rows: repeat(5,1fr);
+    gap: 1px; padding: 1px;
+  }
+  .map-tile {
+    background: var(--surface); border-radius: 2px;
+    transition: background 0.3s, opacity 0.3s;
+    opacity: 0.4;
+  }
+  .map-tile.loaded { background: #1a2e1a; opacity: 1; }
+  .map-tile.loading { background: rgba(245,158,11,0.15); opacity: 1; animation: tilePulse 0.8s ease infinite; }
+  @keyframes tilePulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+  .map-pin {
+    position: absolute; bottom: 40%; left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px; filter: drop-shadow(0 0 8px rgba(245,158,11,0.6));
+    animation: pinBounce 1s ease infinite;
+    z-index: 2;
+  }
+  @keyframes pinBounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-6px)} }
+
+  .dl-stats {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; margin-bottom: 24px;
+  }
+  .dl-stat {
+    padding: 14px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    text-align: center;
+  }
+  .dl-stat-val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: 'Syne', sans-serif; }
+  .dl-stat-key { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .progress-wrap { margin-bottom: 10px; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted); margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 6px; background: var(--border); border-radius: 999px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 999px; width: 0%;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px rgba(245,158,11,0.4);
+  }
+  .dl-log {
+    font-size: 11px; color: var(--muted); font-family: monospace;
+    height: 48px; overflow: hidden; margin-bottom: 28px;
+  }
+  .log-line { animation: fadeUp 0.3s ease; }
+
+  /* PAGE 4 — READY */
+  .ready-icon {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: rgba(16,185,129,0.1); border: 2px solid var(--accent3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin-bottom: 28px;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+  .ready-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px; font-weight: 800; margin-bottom: 12px;
+  }
+  .ready-title span { color: var(--accent3); }
+  .ready-sub { font-size: 14px; color: var(--muted); margin-bottom: 32px; line-height: 1.7; }
+  .ready-cards {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    margin-bottom: 32px;
+  }
+  .ready-card {
+    padding: 16px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border);
+    text-align: center;
+    animation: fadeUp 0.4s ease both;
+  }
+  .ready-card:nth-child(1){animation-delay:.1s}
+  .ready-card:nth-child(2){animation-delay:.2s}
+  .ready-card:nth-child(3){animation-delay:.3s}
+  .ready-card:nth-child(4){animation-delay:.4s}
+  .ready-card-icon { font-size: 24px; margin-bottom: 8px; }
+  .ready-card-label { font-size: 12px; color: var(--subtle); font-weight: 500; }
+
+  /* BUTTONS */
+  .btn {
+    width: 100%; padding: 16px;
+    border-radius: 12px; border: none; cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.02em; transition: all 0.2s;
+  }
+  .btn-primary {
+    background: var(--accent); color: #0a0c10;
+    box-shadow: 0 0 24px rgba(245,158,11,0.25);
+  }
+  .btn-primary:hover { background: #fbbf24; box-shadow: 0 0 32px rgba(245,158,11,0.4); transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border); margin-top: 10px;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-green {
+    background: var(--accent3); color: #0a0c10;
+    box-shadow: 0 0 24px rgba(16,185,129,0.25);
+  }
+  .btn-green:hover { background: #34d399; box-shadow: 0 0 32px rgba(16,185,129,0.4); transform: translateY(-1px); }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="glow2"></div>
+
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    BreakShield
+  </div>
+
+  <!-- STEP INDICATOR -->
+  <div class="steps">
+    <div class="step active" id="step1"><div class="step-dot">1</div><span>Welcome</span></div>
+    <div class="step-line" id="line1"></div>
+    <div class="step" id="step2"><div class="step-dot">2</div><span>Select City</span></div>
+    <div class="step-line" id="line2"></div>
+    <div class="step" id="step3"><div class="step-dot">3</div><span>Download</span></div>
+    <div class="step-line" id="line3"></div>
+    <div class="step" id="step4"><div class="step-dot">4</div><span>Ready</span></div>
+  </div>
+
+  <!-- PAGE 1: WELCOME -->
+  <div class="page active" id="page1">
+    <div class="welcome-title">Your offline<br><span>breakdown buddy.</span></div>
+    <div class="welcome-sub">Find mechanics, diagnose issues, and get help — even with zero internet. Setup takes under 2 minutes.</div>
+    <div class="features">
+      <div class="feature">
+        <div class="feat-icon amber">🗺️</div>
+        <div>
+          <div class="feat-label">Offline Map</div>
+          <div class="feat-desc">Download your city once. Works with no internet, forever.</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon blue">🔧</div>
+        <div>
+          <div class="feat-label">AI Troubleshoot</div>
+          <div class="feat-desc">Diagnose your vehicle issue by symptom in seconds.</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feat-icon green">📍</div>
+        <div>
+          <div class="feat-label">Mechanic Finder</div>
+          <div class="feat-desc">Nearest mechanics, hospitals & fuel stations on map.</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="goTo(2)">Get Started →</button>
+  </div>
+
+  <!-- PAGE 2: CITY SELECTOR -->
+  <div class="page" id="page2">
+    <div class="page-title">Where are you headed?</div>
+    <div class="page-sub">Select a city to download its offline map. You can always add more cities later from settings.</div>
+
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="citySearch" placeholder="Search city..." oninput="filterCities()" />
+    </div>
+
+    <div id="cityList"></div>
+
+    <div class="selection-summary" id="selSummary"></div>
+
+    <button class="btn btn-primary" id="dlBtn" disabled onclick="goTo(3)">Download Map →</button>
+    <button class="btn btn-ghost" onclick="goTo(1)">← Back</button>
+  </div>
+
+  <!-- PAGE 3: DOWNLOADING -->
+  <div class="page" id="page3">
+    <div class="dl-city">Downloading<br><span id="dlCityName">Mumbai</span></div>
+    <div class="dl-meta" id="dlCityMeta">Maharashtra · ~68 MB · Zoom 10–16</div>
+
+    <div class="map-preview">
+      <div class="map-grid" id="mapGrid"></div>
+      <div class="map-pin">📍</div>
+    </div>
+
+    <div class="dl-stats">
+      <div class="dl-stat"><div class="dl-stat-val" id="statPct">0%</div><div class="dl-stat-key">Progress</div></div>
+      <div class="dl-stat"><div class="dl-stat-val" id="statTiles">0</div><div class="dl-stat-key">Tiles Cached</div></div>
+      <div class="dl-stat"><div class="dl-stat-val" id="statMB">0</div><div class="dl-stat-key">MB Saved</div></div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span id="dlStatus">Connecting…</span><span id="dlPct">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="dl-log" id="dlLog"></div>
+  </div>
+
+  <!-- PAGE 4: READY -->
+  <div class="page" id="page4">
+    <div class="ready-icon">✅</div>
+    <div class="ready-title">You're all set,<br><span>go explore.</span></div>
+    <div class="ready-sub" id="readySub">Mumbai map is downloaded and ready. BreakShield will work fully offline from here on.</div>
+    <div class="ready-cards">
+      <div class="ready-card"><div class="ready-card-icon">🗺️</div><div class="ready-card-label">Map Ready</div></div>
+      <div class="ready-card"><div class="ready-card-icon">🔧</div><div class="ready-card-label">AI Active</div></div>
+      <div class="ready-card"><div class="ready-card-icon">📞</div><div class="ready-card-label">SOS Ready</div></div>
+      <div class="ready-card"><div class="ready-card-icon">⭐</div><div class="ready-card-label">Reviews On</div></div>
+    </div>
+    <button class="btn btn-green" onclick="finishOnboarding()">Open BreakShield →</button>
+    <button class="btn btn-ghost" onclick="goTo(2)" style="margin-top:10px">+ Download Another City</button>
+  </div>
+</div>
+
+<script>
+const CITIES = [
+  { name:"Mumbai & Suburban", state:"Maharashtra",  size:"lg", mb:68,  zoom:"10–16", tiles:4200 },
+  { name:"Thane",             state:"Maharashtra",  size:"md", mb:42,  zoom:"11–16", tiles:2400 },
+  { name:"Mira Bhayandar",    state:"Maharashtra",  size:"sm", mb:28,  zoom:"11–16", tiles:1300 },
+  { name:"Bhiwandi & Kaman Road", state:"Maharashtra",  size:"lg", mb:115,  zoom:"12–17", tiles:8500, desc:"40km Radius: Fountain to Vasai, Naigaon to Bhiwandi Station" },
+  { name:"Palghar",           state:"Maharashtra",  size:"lg", mb:55,  zoom:"10–15", tiles:3100 },
+  { name:"Pune",              state:"Maharashtra",  size:"lg", comingSoon: true },
+  { name:"Nagpur",            state:"Maharashtra",  size:"md", comingSoon: true },
+  { name:"Nashik",            state:"Maharashtra",  size:"md", comingSoon: true },
+  { name:"Delhi NCR",         state:"Other States", size:"lg", comingSoon: true },
+  { name:"Gujarat",           state:"Other States", size:"lg", comingSoon: true },
+  { name:"Karnataka",         state:"Other States", size:"lg", comingSoon: true }
+];
+
+let selected = null;
+let filtered = CITIES;
+
+function renderCities() {
+  const states = [...new Set(filtered.map(c => c.state))];
+  const list = document.getElementById('cityList');
+  list.innerHTML = '';
+  states.forEach(state => {
+    const cities = filtered.filter(c => c.state === state);
+    const label = document.createElement('div');
+    label.className = 'state-label';
+    label.textContent = state;
+    list.appendChild(label);
+    const grid = document.createElement('div');
+    grid.className = 'city-grid';
+    cities.forEach(city => {
+      const card = document.createElement('div');
+      card.className = 'city-card' + (selected?.name === city.name ? ' selected' : '') + (city.comingSoon ? ' disabled' : '');
+      if (city.comingSoon) {
+        card.innerHTML = `
+          <div class="city-name" style="color:var(--muted)">${city.name}</div>
+          <div class="city-meta" style="color:var(--border2)">Coming soon</div>
+          <span class="city-size" style="background:transparent;border-color:var(--border);color:var(--muted)">Waitlist</span>
+        `;
+        card.onclick = null;
+      } else {
+        card.innerHTML = `
+          <div class="city-name">${city.name}</div>
+          <div class="city-meta" style="line-height:1.4">~${city.mb} MB · Zoom ${city.zoom} ${city.desc ? '<br><span style="color:var(--accent3);margin-top:2px;display:block;">'+city.desc+'</span>' : ''}</div>
+          <span class="city-size ${city.size}">${city.size === 'sm' ? 'Compact' : city.size === 'md' ? 'Medium' : 'Large Area'}</span>
+        `;
+        card.onclick = () => selectCity(city);
+      }
+      grid.appendChild(card);
+    });
+    list.appendChild(grid);
+  });
+}
+
+function selectCity(city) {
+  selected = city;
+  renderCities();
+  const sum = document.getElementById('selSummary');
+  sum.className = 'selection-summary show';
+  sum.innerHTML = `📥 <strong>${city.name}</strong> selected — ${city.mb} MB · ${city.tiles.toLocaleString()} map tiles`;
+  document.getElementById('dlBtn').disabled = false;
+}
+
+function filterCities() {
+  const q = document.getElementById('citySearch').value.toLowerCase();
+  filtered = CITIES.filter(c => c.name.toLowerCase().includes(q) || c.state.toLowerCase().includes(q));
+  renderCities();
+}
+
+// STEP NAV
+function goTo(n) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page'+n).classList.add('active');
+  [1,2,3,4].forEach(i => {
+    const s = document.getElementById('step'+i);
+    s.classList.remove('active','done');
+    if(i < n) s.classList.add('done');
+    else if(i === n) s.classList.add('active');
+  });
+  [1,2,3].forEach(i => {
+    const l = document.getElementById('line'+i);
+    if(l) l.classList.toggle('done', i < n);
+  });
+  if(n === 3) startDownload();
+}
+
+// DOWNLOAD SIMULATION
+function startDownload() {
+  const city = selected || CITIES[0];
+  document.getElementById('dlCityName').textContent = city.name;
+  document.getElementById('dlCityMeta').textContent = `${city.state} · ~${city.mb} MB · Zoom ${city.zoom}`;
+  document.getElementById('readySub').textContent = `${city.name} map is downloaded and ready. BreakShield will work fully offline from here on.`;
+
+  // Build tile grid
+  const grid = document.getElementById('mapGrid');
+  grid.innerHTML = '';
+  const totalTiles = 40;
+  for(let i=0;i<totalTiles;i++){
+    const t = document.createElement('div');
+    t.className = 'map-tile';
+    t.id = 'tile'+i;
+    grid.appendChild(t);
+  }
+
+  let pct = 0;
+  let tilesLoaded = 0;
+  const logs = [
+    'Fetching bounding box coordinates…',
+    `Connecting to OSM tile server…`,
+    `Calculating zoom level 10 tiles…`,
+    `Downloading zoom level 12 tiles…`,
+    `Caching to IndexedDB…`,
+    `Processing zoom level 14 tiles…`,
+    `Downloading zoom level 16 tiles…`,
+    `Saving mechanic database…`,
+    `Saving emergency services data…`,
+    `Verifying tile integrity…`,
+    `Finalizing cache…`
+  ];
+  let logI = 0;
+  const logEl = document.getElementById('dlLog');
+
+  const interval = setInterval(() => {
+    pct = Math.min(pct + Math.random() * 3 + 1, 100);
+    tilesLoaded = Math.floor((pct/100) * city.tiles);
+    const mb = ((pct/100) * city.mb).toFixed(1);
+
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('statPct').textContent = Math.floor(pct) + '%';
+    document.getElementById('statTiles').textContent = tilesLoaded.toLocaleString();
+    document.getElementById('statMB').textContent = mb;
+    document.getElementById('dlPct').textContent = Math.floor(pct) + '%';
+
+    // tile animation
+    const tileIdx = Math.floor((pct/100)*totalTiles);
+    for(let i=0;i<totalTiles;i++){
+      const t = document.getElementById('tile'+i);
+      if(i < tileIdx - 1){ t.className='map-tile loaded'; }
+      else if(i === tileIdx - 1){ t.className='map-tile loading'; }
+    }
+
+    // logs
+    if(logI < logs.length && pct > (logI/logs.length)*100) {
+      const line = document.createElement('div');
+      line.className = 'log-line';
+      line.textContent = '› ' + logs[logI];
+      logEl.innerHTML = '';
+      logEl.appendChild(line);
+      logI++;
+    }
+
+    const statuses = ['Fetching tiles…','Caching data…','Writing to storage…','Verifying…'];
+    document.getElementById('dlStatus').textContent = statuses[Math.floor(pct/25)] || 'Finalizing…';
+
+    if(pct >= 100) {
+      clearInterval(interval);
+      document.getElementById('dlStatus').textContent = 'Complete!';
+      document.getElementById('progressFill').style.background = 'var(--accent3)';
+      document.querySelectorAll('.map-tile').forEach(t => t.className='map-tile loaded');
+      setTimeout(() => goTo(4), 1000);
+    }
+  }, 120);
+}
+
+// init
+renderCities();
+
+function finishOnboarding() {
+  localStorage.setItem('bs_onboarding_done', 'true');
+  window.location.href = 'auth.html';
+}
+</script>
+</body>
+</html>
