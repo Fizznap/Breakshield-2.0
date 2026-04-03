@@ -24,17 +24,17 @@
   },
   "pois": {
     "neel":     { "lat": 19.3534, "lng": 72.9092, "name": "Neel Auto Garage" },
-    "nn":       { "lat": 19.3089, "lng": 72.9952, "name": "N N Two Wheeler" },
-    "laxmi":    { "lat": 19.3006, "lng": 72.9721, "name": "Laxmi Car Garage" },
-    "omsai":    { "lat": 19.3514, "lng": 72.8842, "name": "Om Sai Motors" },
-    "iaw":      { "lat": 19.3651, "lng": 72.8726, "name": "Indian Auto Works" },
-    "platinum": { "lat": 19.3919, "lng": 72.8397, "name": "Platinum Hospital" },
-    "sanjivani":{ "lat": 19.3827, "lng": 72.8343, "name": "Sanjivani Hospital" },
-    "naigaon":  { "lat": 19.3519, "lng": 72.8703, "name": "Naigaon Police Stn" },
-    "vasai_p":  { "lat": 19.3847, "lng": 72.8295, "name": "Vasai Road Police" },
-    "hp_fuel":  { "lat": 19.2859, "lng": 72.9565, "name": "HP Petrol Pump" },
-    "io_fuel":  { "lat": 19.3147, "lng": 72.9958, "name": "Indian Oil Kaman" },
-    "priti":    { "lat": 19.2967, "lng": 72.9651, "name": "Priti Petroleum" }
+    "laxmi":    { "lat": 19.406368023626484, "lng": 72.84981310999379, "name": "Laxmi Car Garage" },
+    "omsai":    { "lat": 19.4413098259802, "lng": 72.8793422235571, "name": "Om Sai Motors" },
+    "iaw":      { "lat": 19.368478158138288, "lng": 72.89517092596826, "name": "Indian Auto Works" },
+    "platinum": { "lat": 19.405322115057878, "lng": 72.8498903102737, "name": "Platinum Hospital" },
+    "sanjivani":{ "lat": 19.455473208360363, "lng": 72.81011397937935, "name": "Sanjivani Hospital" },
+    "naigaon":  { "lat": 19.3573713180056, "lng": 72.8568591971323, "name": "Naigaon Police Stn" },
+    "vasai_p":  { "lat": 19.384506906881526, "lng": 72.83045344003303, "name": "Sub Divisional Police Office Vasai" },
+    "hp_fuel":  { "lat": 19.378947655390455, "lng": 72.90050840658782, "name": "HP Petrol Pump" },
+    "hpcl_fuel":{ "lat": 19.35229576092721, "lng": 72.91147327687602, "name": "Hindustan Petroleum Corporation Limited" },
+    "priti":    { "lat": 19.38382470014728, "lng": 72.896680764803, "name": "Priti Petroleum" },
+    "petrol_pump": { "lat": 19.350755191343747, "lng": 72.9182760989832, "name": "Petrol Pump" }
   },
   "notes": [
     "Graph is built at runtime by js/router.js from inline OSRM road geometry arrays.",

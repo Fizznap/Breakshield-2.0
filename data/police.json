@@ -6,17 +6,17 @@
     "phone": "",
     "address": "Naigaon, Vasai-Virar, Maharashtra",
     "district": "palghar",
-    "lat": 19.3519,
-    "lng": 72.8703
+    "lat": 19.3573713180056,
+    "lng": 72.8568591971323
   },
   {
     "id": "P-002",
-    "name": "Vasai Road Police Station",
+    "name": "Sub Divisional Police Office Vasai",
     "type": "police",
     "phone": "",
     "address": "Vasai Road, Vasai-Virar, Maharashtra",
     "district": "palghar",
-    "lat": 19.3847,
-    "lng": 72.8295
+    "lat": 19.384506906881526,
+    "lng": 72.83045344003303
   }
 ]

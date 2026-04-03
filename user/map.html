@@ -338,17 +338,54 @@ if ('serviceWorker' in navigator) {
   <button class="fp-apply" onclick="applyFilters()">Apply Filters</button>
 </div>
 
-<script src="../js/nav.js"></script>
-<script>initNav('driver','map');</script>
-
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="../js/auth.js"></script>
-<script src="../js/trust-score.js"></script>
-<script src="../js/network.js"></script>
 <script>
-requireAuth('driver');
-const user = getCurrentUser();
+// ── Stub functions replacing auth.js / trust-score.js / network.js / nav.js ──
 
+// Mechanic data (hardcoded for demo — replaces localStorage/auth)
+const DEMO_MECHANICS = [
+  { id:'M-001', name:'Neel Auto Garage', services:['Engine','Oil','Brake','Clutch'], garageType:'General Repair', city:'Mumbai', phone:'9876543210', lat:19.353358, lng:72.909285, rating:4.8, yearsExp:12 },
+  { id:'M-002', name:'Indian Auto Works Mechanic And Garage', services:['Engine','Oil','Brake','Clutch'], garageType:'General Repair', city:'Mumbai', phone:'9823456789', lat:19.368478, lng:72.895170, rating:4.5, yearsExp:9 },
+  { id:'M-003', name:'Laxmi Car Garage', services:['Engine','Oil','Brake','Clutch'], garageType:'General Repair', city:'Mumbai', phone:'9765432198', lat:19.406368, lng:72.849810, rating:4.3, yearsExp:7 },
+  { id:'M-004', name:'Om Sai Motors', services:['Engine','Oil','Brake','Clutch'], garageType:'General Repair', city:'Mumbai', phone:'9745678901', lat:19.441309, lng:72.879342, rating:4.1, yearsExp:5 },
+];
+
+function getAllMechanics() { return DEMO_MECHANICS; }
+function isMechanicOpen(m) { const h = new Date().getHours(); return h >= 9 && h < 20; }
+function calculateTrustScore(m) { return Math.round((m.rating / 5) * 100); }
+function trustScoreBadge(score) {
+  if (score >= 90) return { label: 'Excellent', color: '#10b981' };
+  if (score >= 75) return { label: 'Good', color: '#f59e0b' };
+  return { label: 'Fair', color: '#6b7280' };
+}
+function haversineDistance(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))).toFixed(1);
+}
+function showToast(msg) {
+  let el = document.getElementById('_toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = '_toast';
+    el.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0e1118;color:#dde3f0;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:500;z-index:9999;border:1px solid #1e2535;box-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap;';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.opacity = '0', 3000);
+}
+// Bottom nav active state
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-nav]').forEach(el => {
+    el.classList.toggle('active', el.dataset.nav === 'map');
+  });
+});
+</script>
+<script>
 let map, userLat, userLng;
 let allMarkers = [];  // {marker, data, type}
 let filterOpenNow = false;
@@ -432,6 +469,9 @@ function initMapWithLocation(lat, lng, source) {
   // add tiles (see Fix 2 for offline tile layer)
   addTileLayer(map);
   
+  // Initialize the graph once the Leaflet map is built
+  Routing.loadGraph();
+  
   // blue dot for user — NOT a default marker
   const userIcon = L.divIcon({
     className: '',
@@ -457,17 +497,18 @@ function initMapWithLocation(lat, lng, source) {
 
 // ── Inline POI data (hospitals, fuel, police) ──
 const LOCAL_HOSPITALS = [
-  { id:"H-001", name:"Platinum Hospital Vasai", type:"hospital", phone:"", address:"Vasai West, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3919, lng:72.8397 },
-  { id:"H-002", name:"Sanjivani Hospital Vasai", type:"hospital", phone:"", address:"Vasai West, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3827, lng:72.8343 }
+  { id:"H-001", name:"Platinum Hospital Vasai", type:"hospital", phone:"", address:"Vasai West, Maharashtra", lat:19.405322, lng:72.849890 },
+  { id:"H-002", name:"Sanjivani Hospital", type:"hospital", phone:"", address:"Vasai-Virar, Maharashtra", lat:19.455473, lng:72.810113 }
 ];
 const LOCAL_FUEL = [
-  { id:"F-001", name:"HP Petrol Pump Chinchoti", type:"fuel", phone:"", address:"Near NH48, Chinchoti, Vasai-Virar", district:"palghar", lat:19.2859, lng:72.9565 },
-  { id:"F-002", name:"Kaman Service Center — Indian Oil", type:"fuel", phone:"", address:"Kaman Highway, Vasai-Virar", district:"palghar", lat:19.3147, lng:72.9958 },
-  { id:"F-003", name:"Priti Petroleum", type:"fuel", phone:"", address:"Chinchoti–Kaman area, Vasai-Virar", district:"palghar", lat:19.2967, lng:72.9651 }
+  { id:"F-001", name:"Hindustan Petroleum (Kaman)", type:"fuel", phone:"", address:"Kaman, Vasai-Virar", lat:19.350755, lng:72.918276 },
+  { id:"F-002", name:"Hindustan Petroleum (Vasai)", type:"fuel", phone:"", address:"Vasai-Virar", lat:19.352295, lng:72.911473 },
+  { id:"F-003", name:"HP Petrol Pump", type:"fuel", phone:"", address:"Vasai-Virar", lat:19.378947, lng:72.900508 },
+  { id:"F-004", name:"Priti Petroleum", type:"fuel", phone:"", address:"Vasai-Virar", lat:19.383824, lng:72.896680 }
 ];
 const LOCAL_POLICE = [
-  { id:"P-001", name:"Naigaon Police Station", type:"police", phone:"", address:"Naigaon, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3519, lng:72.8703 },
-  { id:"P-002", name:"Vasai Road Police Station", type:"police", phone:"", address:"Vasai Road, Vasai-Virar, Maharashtra", district:"palghar", lat:19.3847, lng:72.8295 }
+  { id:"P-001", name:"Naigaon Police Station", type:"police", phone:"", address:"Naigaon, Vasai-Virar", lat:19.357371, lng:72.856859 },
+  { id:"P-002", name:"Sub Divisional Police Office Vasai", type:"police", phone:"", address:"Vasai Road, Vasai-Virar", lat:19.384506, lng:72.830453 }
 ];
 
 function loadAllMarkers(lat, lng) {
@@ -503,7 +544,7 @@ function addMarker(data, type) {
     ${data.phone ? `<div class="popup-row">📞 <span>${data.phone}</span></div>` : ''}
     <div class="popup-actions">
       ${data.phone ? `<a class="popup-btn btn-call" href="tel:${data.phone}">📞 Call</a>` : ''}
-      <button class="popup-btn btn-dir" onclick="getDirections(${data.lat},${data.lng},'${(data.name||"").replace(/'/g,"\\'")}')">📍 Directions</button>
+      <button class="popup-btn btn-dir" onclick="getDirections(${data.lat},${data.lng},'${(data.name||"").replace(/'/g,"\\'")}','${data.id||""}')">📍 Directions</button>
     </div>`;
 
   const marker = L.marker([data.lat, data.lng], {icon:makePin(color,emoji)});
@@ -654,43 +695,23 @@ function startGPS() {
   );
 }
 
+// Demo location fallback if GPS denied
 function useCityFallback() {
-  const city = user.city || 'Pune';
-  const coords = CITY_CENTERS[city] || CITY_CENTERS['Pune'];
-  initMapWithLocation(coords.lat, coords.lng, 'city-fallback');
+  initMapWithLocation(19.2756, 72.9163, 'city-fallback');
 }
 
 // Start everything
 startGPS();
 
-// ── Offline Routing Integration ──
-async function getDirections(destLat, destLng, destName) {
-  if (typeof OfflineRouter === 'undefined') {
-    showToast('Router loading… try again', 'warning');
-    return;
-  }
-  // Close any open popup
+
+function getDirections(destLat, destLng, destName, markerId) {
   map.closePopup();
-  showToast('Calculating offline route...', 'info');
-
-  try {
-    // Route from user's current location to destination (Async)
-    var result = await OfflineRouter.getRoute(map, userLat, userLng, destLat, destLng, destName);
-
-    if (result) {
-      var msg = '🗺️ Route: ' + result.distance_km + ' km · ~' + result.eta_minutes + ' min';
-      if (result.fallback) msg += ' (approx)';
-      showToast(msg, 'success');
-    } else {
-      showToast('Could not find route', 'error');
-    }
-  } catch (err) {
-    showToast('Error calculating route', 'error');
-    console.error(err);
-  }
+  Routing.route(map, userLat || 19.2756, userLng || 72.9163, destLat, destLng, destName);
 }
 </script>
-<script src="../js/router.js"></script>
-<script src="../js/offline-map.js"></script>
+
+
+
+<script src="../js/routing.js"></script>
 </body>
 </html>

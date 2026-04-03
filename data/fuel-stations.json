@@ -4,29 +4,39 @@
     "name": "HP Petrol Pump Chinchoti",
     "type": "fuel",
     "phone": "",
-    "address": "Near NH48, Chinchoti, Vasai-Virar, Maharashtra",
+    "address": "Near NH48, Chinchoti, Vasai-Virar",
     "district": "palghar",
-    "lat": 19.2859,
-    "lng": 72.9565
+    "lat": 19.378947655390455,
+    "lng": 72.90050840658782
   },
   {
     "id": "F-002",
-    "name": "Kaman Service Center — Indian Oil",
+    "name": "Hindustan Petroleum Corporation Limited",
     "type": "fuel",
     "phone": "",
-    "address": "Kaman Highway, Vasai-Virar, Maharashtra",
+    "address": "Kaman Highway, Vasai-Virar",
     "district": "palghar",
-    "lat": 19.3147,
-    "lng": 72.9958
+    "lat": 19.35229576092721,
+    "lng": 72.91147327687602
   },
   {
     "id": "F-003",
     "name": "Priti Petroleum",
     "type": "fuel",
     "phone": "",
-    "address": "Chinchoti–Kaman area, Vasai-Virar, Maharashtra",
+    "address": "Chinchoti–Kaman area, Vasai-Virar",
     "district": "palghar",
-    "lat": 19.2967,
-    "lng": 72.9651
+    "lat": 19.38382470014728,
+    "lng": 72.896680764803
+  },
+  {
+    "id": "F-004",
+    "name": "Petrol Pump",
+    "type": "fuel",
+    "phone": "",
+    "address": "Vasai-Virar",
+    "district": "palghar",
+    "lat": 19.350755191343747,
+    "lng": 72.9182760989832
   }
 ]
